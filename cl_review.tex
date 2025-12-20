@@ -1,4 +1,3 @@
-
 % This file was adapted from ICLR2022_conference.tex example provided for the ICLR conference
 \documentclass[10pt]{article} % For LaTeX2e
 %\usepackage{tmlr}
@@ -64,13 +63,13 @@
 \crefname{prop}{Proposition}{Propositions}
 
 
-\setlength{\marginparwidth }{2cm}
+\setlength{\marginparwidth}{2cm}
 \usepackage[colorinlistoftodos,prependcaption,textsize=small,color=blue!20]{todonotes}
 \newcommand{\giulia}[1]{\todo[inline,color=brown!20]{Giulia: #1}}
 \listfiles
 
 
-\title{A unifiying review of Continual Learning from an optimization perspective.}
+\title{A unifiying review of Continual Learning algorithms.}
 
 % Authors must not appear in the submitted version. They should be hidden
 % as long as the tmlr package is used without the [accepted] or [preprint] options.
@@ -123,23 +122,19 @@
 \section{Introduction}
 \label{sec:introduction}
 
-\todo{Maybe it would be nice to cite some old science fiction text or movie, or maybe some paper of the founding fathers of AI.} Since its inception, the common imaginary of artificial intelligence has been that of a system capable of learning continuously from experience and adapting on the fly to new circumstances. Despite adaptability being a long-standing goal of machine learning, its practical realization remains elusive. This limitation stems in part from the classical learning setup, which separates training and testing into two distinct phases. In this paradigm, most knowledge is acquired in one go during training, and the system is then deployed fully formed to perform its task. 
+\todo{Maybe it would be nice to cite some old science fiction text or movie, or maybe some paper of the founding fathers of AI.} From the outset, the archetypal vision of artificial intelligence has been that of a system capable of learning continuously from experience and adapting dynamically to novel circumstances. Yet, despite adaptability being a foundational goal of machine learning, its practical realization remains elusive. This limitation is largely inherent to the classical learning paradigm, which enforces a rigid bifurcation between training and inference. Under this model, knowledge acquisition is confined to a monolithic training phase, after which the system is deployed—fully crystallized—to execute its task.
 
-While this approach provides stability and guarantees over performance, it also constrains adaptability. It was well suited for early machine learning applications in static environments---where the data distribution did not change over time---but has proven fundamentally limited in dynamic and open-ended settings, where the data is both abundant and non-stationary. The growing need for adaptability has motivated several influential research trends, including fine-tuning, meta-learning, and, more recently, post-training. Even the problems of out-of-distribution generalization and robustness to distribution shifts can be viewed as facets of the same overarching challenge: learning systems that still function under changing data. The current paradigm of large foundation models, trained on broad datasets and subsequently adapted to new tasks through few-shot or lightweight fine-tuning, can be interpreted as an evolution of this need for adaptability \citep{brown_language_2020,radfordLearningTransferableVisual2021}.
+While this separation facilitates theoretical guarantees for deployed models, it inherently stifles adaptability. Ideally suited for early machine learning applications involving static phenomena, this approach is ill-equipped for dynamic, open-ended environments where data is both abundant and non-stationary. The growing need for adaptability has spurred several influential research trends over the years, including fine-tuning, meta-learning, and, more recently, post-training. Even the problems of out-of-distribution generalization and robustness to distribution shifts can be viewed as facets of the same overarching challenge: learning systems that can function in the face of change. The current paradigm of large foundation models, trained on broad datasets and subsequently adapted to new tasks through few-shot or lightweight fine-tuning, can be interpreted as an evolution of this need for adaptability \citep{brownLanguageModelsAre2020,radfordLearningTransferableVisual2021}.
 
-\paragraph{From static to continual learning.}
-Continual learning departs more radically from the classical setup by positing that learning is a continuous process. In this setting, a system is not considered “complete” at deployment; rather, it continues to learn and adapt as new data and tasks arrive. This change in paradigm raises fundamental questions about how to evaluate performance. In traditional machine learning, evaluation focuses on generalization—how well a model performs on unseen data from the same distribution. But in a continual learning setup, where data arrives as a non-stationary stream, this notion becomes ambiguous: what should the model generalize to?  
-One common perspective is that a continual learner should maintain good performance on all data encountered so far, minimizing so-called \emph{catastrophic forgetting}. Formally, given a stream of data $(x_1, x_2, \dots)$, the model parameters $\param_t$ at time $t$ should minimize the \emph{aggregate loss} $\loss(\param_t, x_{1:t})$, i.e., the average or cumulative loss on all previously seen samples. This view, adopted in most of the literature and benchmarks \citep{delangeContinualLearningSurvey2022,buzzegaRethinkingExperienceReplay2020,vandevenThreeTypesIncremental2022}, emphasizes retention over time as a core desideratum of continual learning.\todo{Add references on different evaluation metrics or alternative views.}
+Continual learning departs more radically from the classical setup by positing that learning is a continuous process. In this setting, a system learns online from new data as it becomes available. This paradigm shift compels us to revisit fundamental questions, particularly regarding performance evaluation. In traditional machine learning, evaluation relies on generalization—the model's ability to handle unseen data from the same distribution. However, in a continual learning setting characterized by shifting distributions, this metric becomes ambiguous: to what target distribution should the model generalize? A prevailing perspective holds that a continual learner must sustain proficiency across all encountered experiences, thereby mitigating \emph{catastrophic forgetting}. Formally, the model parameters at time t are expected to minimize the \emph{average cumulative loss} over all samples observed up to that point. This formulation, dominant in current literature and benchmarks \citep{delangeContinualLearningSurvey2022,buzzegaRethinkingExperienceReplay2020,vandevenThreeTypesIncremental2022}, prioritizes long-term retention as the primary desideratum.\todo{Add references on different evaluation metrics or alternative views.}
 
-\paragraph{Adaptability and computational constraints.}
-A crucial dimension of adaptability is speed: an adaptive system must not only learn effectively but also efficiently. This reveals a central tension that pervades continual learning research—the trade-off between performance and computational cost. More computation typically enables better retention and adaptation, but continual learning often operates under strict constraints on memory and processing time.  
-Traditionally, this constraint is modeled as a limit on the amount of past data that can be stored or revisited, reflecting practical considerations such as privacy or resource constraints. However, a more general and arguably more realistic formulation considers computation itself as the limiting factor—even if all past data were available, it may be computationally infeasible to process it fully \citep{kumarContinualLearningComputationally2023}. In this work, we adopt this broader view and characterize continual learning algorithms in terms of how their computational cost scales with the number of observations $t$. The aggregate loss $\loss(\param, x_{1:t})$ provides a conceptual upper bound, requiring $O(t)$ computation to evaluate.\todo{Double-check this claim.} We further distinguish between online and offline computation, which allows for a fairer comparison across algorithms.
+Another core desideratum is speed: in order to be functional in an evolving world, a system must be able to adapt quickly to any changes. This reveals a central tension that pervades continual learning research—the trade-off between performance and computational cost. More computation enables better retention, but online adaptation may require short processing time in some situations/environments.  
+Traditionally, this constraint is modeled as a limit on the amount of past data that can be stored or revisited, reflecting practical considerations such as privacy or storage costs. However, a more general and arguably more realistic formulation nowadays considers computation itself as the limiting factor—even if all past data were available, it may be computationally infeasible to process it fully \citep{kumarContinualLearningComputationally2023}. In this work, we adopt this broader view and characterize continual learning algorithms in terms of how their computational cost scales with the number of observations $t$. Minimizing the average cumulative loss provides a conceptual upper bound on performance, with a complexity of $O(t)$ at each time step.\todo{Reference?} 
 
-\paragraph{Continual learning as loss approximation.}
-The central idea of this review is that most existing continual learning algorithms can be understood as minimizing an \emph{approximation} of the aggregate loss, rather than the loss itself. In this view, the goal of continual learning is to approximate the aggregate loss within a constrained computational budget. This interpretation, while related to prior theoretical work, provides a unified lens through which different families of algorithms—regularization-based, replay-based, projection-based, and architecture-based—can be analyzed and compared.\todo{Mention related work framing CL as loss approximation.}  
-Framing continual learning as a problem of \emph{loss approximation} exposes the implicit assumptions underlying existing methods and clarifies the trade-offs they face. It also highlights equivalences between seemingly distinct approaches, and provides a foundation for studying continual learning from an optimization-theoretic perspective. As argued by \citet{lanzillottaLocalVsGlobal2024}, such an analysis reveals the structure of the approximations themselves and the conditions under which they succeed or fail.
 
-% Giulia: TBD — finalize once contributions are settled.
+The central idea of this review is that \emph{most existing continual learning algorithms can be understood as minimizing the average cumulative loss within a limited computational budget}. As we will see, two main strategies have established themselves: either to optimize a cheaper approximation of the average cumulative loss or to define trust regions for adaptation, where the loss on the past is expected to be bounded or constant. This interpretation, while related to prior theoretical work, provides a unified lens through which different families of algorithms can be analyzed and compared.\todo{Mention related reviews - reference related work section}  
+% Framing continual learning as a problem of \emph{loss approximation} exposes the implicit assumptions underlying existing methods and clarifies the trade-offs they face. It also highlights equivalences between seemingly distinct approaches, and provides a foundation for studying continual learning from an optimization-theoretic perspective. As argued by \citet{lanzillottaLocalVsGlobal2024}, such an analysis reveals the structure of the approximations themselves and the conditions under which they succeed or fail.
+
 \giulia{TBD. The introduction should be finalized only after the contributions and results are fully defined. This is a tentative draft.}
 
 \subsection{Contributions and structure of the paper}
@@ -149,34 +144,35 @@ In this work we:
 \end{itemize}
 
 
-\section{Setup and Notation}
+\section{Setup and notation}
 \label{sec:setup}
 \todo{Add a summary of the notation somewhere in the paper.}
 
-Data arrives sequentially in time, and the learner must update its model continuously as new information becomes available. We denote by $x_t$ the data received at time $t$, and by $x_{i:j} = x_i, \dots, x_j$ the sequence of data observed in the interval $[i, j]$. The notation is intentionally generic: $x_t$ may denote a single sample, a mini-batch, or an entire dataset, depending on the context. Each sample may itself be a tuple $(x^{i}, x^{o})$, such as input–output pairs in supervised learning or state–action–reward tuples in reinforcement learning. Unless otherwise stated, we keep the internal structure of $x_t$ abstract. 
+\paragraph{Data.}
+Data is received \emph{sequentially} in time, and the learner must update its model continuously as new information becomes available. We denote by $x_t$ the data received at time $t$, and by $x_{i:j} = x_i, \dots, x_j$ the sequence of data observed in the interval $[i, j]$. The notation is intentionally generic: $x_t$ may denote a single sample, a mini-batch, or an entire dataset, depending on the context. Each sample may itself be a tuple $(x^{i}, x^{o})$, such as input–output pairs in supervised learning or state–action–reward tuples in reinforcement learning.  Unless specific structural details are required, we treat $x_t$ abstractly.
 
-We emphasize that the time index $t$ need not correspond to a task boundary: continual learning may be defined either in terms of a task sequence or a continuous stream of samples.
-In the task-based continual learning setup—widely adopted in the literature—each observation $x_t$ is associated with a distinct task or skill to be learned. In this case, we may refer to $x_t$ interchangeably as a \emph{task}.  
+
+
+We emphasize that the time index $t$ need not align with task boundaries; continual learning may be defined either in terms of a task sequence or a continuous stream of samples.
+In the \emph{task-based} continual learning setup—widely adopted in the literature—each observation $x_t$ is associated with a distinct task or \emph{skill} (such as a different language) to be learned. In this case, we may refer to $x_t$ interchangeably as a \emph{task}.  
 \todo{Consider introducing the $\memory$ notation already here.}
 
 \vspace{0.5em}
 \noindent\textbf{Model and learning algorithm.}
 We distinguish between the \emph{model} and the \emph{learning algorithm}.  
 The model is a function $f \in \mathcal{F}$ parameterized by $\param \in \Theta$.  
-Throughout this work, we focus on neural networks, for which $\param$ represents the set of all trainable parameters (weights, biases, normalization parameters, etc.).  
+Following standard conventions, we focus on neural networks, where $\param$ encompasses the set of all trainable parameters (weights, biases, normalization statistics, etc.). 
 We denote a specific model instance by $f_\param$ or, equivalently, by $f(\param, x)$.  
-The output $f(\param, x)$ may be scalar or vector-valued, depending on the application, and we specify it when relevant.
+The output $f(\param,x)$ may be scalar or vector-valued, depending on the application, a distinction we will specify when relevant.
 
 The learning algorithm produces a sequence of models $(f_1, f_2, \dots)$ over time, updating the parameters as new observations arrive.  
 This work primarily concerns the properties of these \emph{learning algorithms}: we review their design principles, theoretical foundations, and empirical trade-offs.
 
 \vspace{0.5em}
 \noindent\textbf{Generality of the setup.}
-This formulation is intentionally general: it applies across diverse learning paradigms—supervised, reinforcement, and generative learning alike.  
-Application-specific distinctions will be introduced where relevant, but the central principles discussed here are agnostic to the particular domain.  
-While many examples will be drawn from classification, the underlying analysis extends naturally to other modalities.
+This framework is intentionally broad, applicable across diverse learning paradigms including supervised, reinforcement, and generative learning. While we introduce application-specific distinctions where necessary, the central principles discussed herein are domain-agnostic. Consequently, although many illustrative examples are drawn from classification, the underlying analysis extends naturally to other modalities.
 
-\subsection{The Aggregate Loss}
+\subsection{The average cumulative loss}
 \label{ssec:multi-task-loss}
 
 The performance of the model on a data sample $x$ is quantified by a loss function
@@ -194,11 +190,11 @@ Given the instantaneous loss $\ell(\param, x_t)$, various formulations of \emph{
 These define how performance is aggregated over time and are central to the conceptual foundations of continual learning.  
 The choice of metric is not merely a matter of evaluation—it implicitly determines which learning behaviors are desirable, and therefore shapes algorithmic design.  
 Indeed, a key message of this review is that an algorithm cannot be understood independently of the metric it optimizes.  
-\todo{Add citation to joint work with Mandana, Razvan, and Claire.}
-A common choice—adopted in the majority of works—is the \emph{aggregate loss} (or \emph{multi-task loss} in task-based settings):
+\todo{Add citation}
+A common choice—adopted in the majority of works—is the \emph{average cumulative loss} (also known as \emph{multi-task loss} in task-based settings):
 \begin{equation}
 \label{eq:multi-task-objective}
-    \loss(\param, x_{1:t}) = \loss(\param, x_1) + \dots + \loss(\param, x_t) .
+    \loss(\param, x_{1:t}) = \tfrac{1}{t}\,\left(\loss(\param, x_1) + \cdots + \loss(\param, x_t) \right).
 \end{equation}
 For compactness, we will sometimes write $\loss_{1:t}(\param)$.
 This cumulative objective captures how well the model performs across its entire learning history.  
@@ -213,633 +209,420 @@ If $\param_t$ denotes the model parameters at time $t$, forgetting on a sample $
     \delta \ell(\param_t, x_i)
     &= \ell(\param_t, x_i) - \min_{k \in [1, t-1]} \ell(\param_k, x_i).
 \end{align}
-This definition ensures that \emph{positive forgetting} corresponds to a performance drop, while \emph{negative forgetting} indicates improvement or transfer.  
-Alternative formulations exist depending on the task and performance metric (e.g., accuracy or reward), but they are all conceptually related.  
-In general, algorithms that minimize the aggregate loss in~\cref{eq:multi-task-objective} tend to exhibit high average performance and low forgetting.
+Under this definition, \emph{positive forgetting} signifies a drop in performance relative to the best previous result, while \emph{negative forgetting} indicates improvement or transfer. While alternative formulations exist depending on the specific task and metric (e.g., accuracy versus reward), they share this conceptual lineage. In general, algorithms that successfully minimize the average cumulative loss in~\cref{eq:multi-task-objective} naturally tend to exhibit high average performance and low forgetting.
 
 
-\section{Continual Learning as Loss Approximation}
-\label{sec:loss-approximation}
+\section{A unifying formulation of continual learning}
+\label{sec:unifying-framew}
 
 The objective introduced in~\cref{ssec:multi-task-loss} defines the ideal target of a continual learning algorithm.  
-At any time $t$, the algorithm should produce the model parameters that minimize the cumulative (aggregate) loss:
+At any time $t$, the algorithm should produce the model parameters that minimize the cumulative loss:
 \begin{align}
     \label{eq:multi-task-optimal2}
     \param_t^\star \in \argmin_\param \; \loss(\param, x_{1:t}).
 \end{align}
-The use of $\in$ rather than equality emphasizes that multiple minimizers typically exist.  
+The use of membership $\in$ rather than equality emphasizes that multiple minimizers typically exist.  
 From an optimization perspective, these minimizers are equivalent; yet, they may differ substantially in other respects—such as their bias toward particular tasks or their generalization to unseen data.  
-Neural networks further amplify this multiplicity due to symmetries in parameter space.  
-Crucially, the specific choice of $\param_t^\star$ influences the trajectory of subsequent solutions $(\param_{t+1}^\star, \param_{t+2}^\star, \dots)$, making the order of task presentation a decisive factor in determining the final solution, despite the apparent commutativity of the objective.
+Deep neural networks further amplify this multiplicity due to the high-dimensional symmetries inherent in their parameter space.
+Crucially, the specific choice of $\param_t^\star$ determines the starting point for future updates, thereby influencing the trajectory of subsequent solutions $(\param_{t+1}^\star, \param_{t+2}^\star, \dots)$. Consequently, the order of task presentation becomes a decisive factor in shaping the final solution, despite the commutative nature of the cumulative objective itself.
 
 \vspace{0.5em}
 There are many ways to search for a minimizer of the objective in~\cref{eq:multi-task-objective}.  
-Here, we focus on optimization-based methods, which remain the dominant and most versatile class of continual learning approaches.  
-The aggregate objective can equivalently be expressed as a constrained optimization problem that enforces stability on previously seen data:
-\begin{align}
-\label{eq:multi-task-objective-projection}
-    \min_\param \; \loss_t(\param)
-    \quad \text{subject to} \quad 
-    \loss(\param, x_{1:t-1}) \leq \epsilon(\param_{t-1}^\star),
-\end{align}
-where $\epsilon(\param_{t-1}^\star) = \loss(\param_{t-1}^\star, x_{1:t-1})$ is the loss attained on past data by the previously optimal parameters.  
-Thus, optimization-based continual learning methods can be formulated in two mathematically related but operationally distinct ways: a \emph{penalty form}, in which old losses are added to the current objective (Eq.~\ref{eq:multi-task-objective}); and a \emph{projection form}, in which updates are restricted to a region preserving past performance (Eq.~\ref{eq:multi-task-objective-projection}).
-Although not strictly equivalent—the projection form excludes solutions that sacrifice past performance—the two are connected by standard Lagrangian duality.  
-The constrained form, in particular, makes explicit the classical \emph{stability–plasticity trade-off}: improving performance on new data while preserving previous competence. 
-We now define a generic abstraction that encompasses both formulations through a generic \texttt{STEP} operator.
+In this review, we focus on optimization-based algorithms, which remain the dominant and most versatile class of continual learning approaches.  
+Optimization-based continual learning methods can be formulated in two mathematically related but operationally distinct ways: an \emph{unconstrained form}, in which updates are allowed to any point in parameter space and the objective incorporates an approximation of past losses; and a \emph{constrained form}, in which updates are restricted to a \emph{trust  region} preserving past performance and the past losses are not present in the objective.
+We now introduce a generic abstraction encompassing both formulations through a generic $\operatorname{STEP}$ operator.
 
-\begin{defn}[Penalty \texttt{STEP}]
+\begin{defn}[Unconstrained $\operatorname{STEP}$]
 \label{def:step-penalty-form}
-Let \texttt{BASE} be a generic base optimization operator.  
-Then the penalty form of the \texttt{STEP} operator is defined as:
+Let $g_{t-1}(\cdot)$ be an approximation of the past losses $\loss(\cdot, x_{1:t-1})$ and let $\operatorname{BASE}$ be a generic optimization operator.  
+Then the unconstrained $\operatorname{STEP}$ operator is defined as:
 \begin{align}
-    \texttt{STEP}(\loss(\param, x_{1:t})) = \texttt{BASE}(\loss(\param, x_{1:t})).
+    \operatorname{STEP} = \operatorname{BASE}(\loss_t + \lambda\,g_{t-1})
 \end{align}
 \end{defn}
+\noindent\emph{Notation.}  
+When writing $g_t$, we refer to an approximation of $\loss(\cdot, x_{1:t})$;  
+when writing $g(\cdot, x)$, we refer to an approximation of $\loss(\cdot, x)$.
 
-\begin{defn}[Projection \texttt{STEP}]
+\begin{defn}[Constrained $\operatorname{STEP}$]
 \label{def:step-projection-form}
-Let \texttt{BASE} be a generic base optimization operator and let $\param_r$ denote a reference point.  
-The projection form of the \texttt{STEP} operator is defined as:
+Let $\operatorname{BASE}$ be a generic base optimization operator and let $\param_r$ denote a reference point. Let $\mathrm{TR}_{t-1}(\param_r) = \{ \param : \loss(\param, x_{1:t-1}) \leq \loss(\param_r, x_{1:t-1}) \}$ be a \emph{trust region} containing $\param_r$ where the past losses are bounded or constant.
+The constrained $\operatorname{STEP}$ operator is defined as:
 \begin{align}
-    & \mathrm{TR}_{t-1}(\param_r, x_{1:t-1}) = 
-        \{ \param : \loss(\param, x_{1:t-1}) \leq \loss(\param_r, x_{1:t-1}) \}, \\
-    & \texttt{STEP}(\loss(\param, x_{1:t})) 
-        = \Pi_{\mathrm{TR}_{t-1}(\param_r, x_{1:t-1})}
-        \; \texttt{BASE}(\loss_t(\param)).
+    & \operatorname{STEP} 
+        = \Pi_{\mathrm{TR}_{t-1}(\param_r)}
+        \; \operatorname{BASE}(\loss_t),
 \end{align}
-The set $\mathrm{TR}_{t-1}(\param_r, x_{1:t-1})$ defines the \emph{trust region}, onto which updates are projected.
+where $\Pi_{\mathrm{TR}_{t-1}(\param_r)}$ is the projection operator onto the trust region.
 \end{defn}
 
 \vspace{0.5em}
-For either form of the \texttt{STEP} operator, we define a generic optimization-based continual learning procedure that explicitly incorporates loss approximation.
-
-\begin{defn}[Optimization-based CL Algorithm]
-\label{def:cl-loss-approx}
-Let $g_{t-1}(\cdot)$ be an approximation of $\loss(\cdot, x_{1:t-1})$, and let \texttt{STEP} be any of the operators defined above.  
-Then the generic continual learning algorithm $\mathcal{C}$ proceeds as follows:
+Different continual learning algorithms vary in their specific implementations of the $\operatorname{STEP}$ operator, which we review in the next section. The following definition outlines the generic structural skeleton shared by most existing algorithms. 
 \begin{center}
-\begin{minipage}{0.65\textwidth}
+\begin{minipage}{0.55\textwidth}
 \begin{algorithm}[H]
-\caption{Generic Continual Learning Algorithm $\mathcal{C}$}
+\caption{Generic Continual Learning Algorithm}
 \label{alg:cl-loss-approx}
-$\param_0^\star = \param_0$ \tcp*{initialize}
-\For{$t = 1, \dots, T$}{
-    Observe $x_t$ \tcp*{new input or task}
-    $\param_0 = \param_{t-1}^\star$, $i=0$\;
-    \While{not converged}{
-        $\Delta_i \gets \texttt{STEP}(\loss_t(\param_i) + g_{t-1}(\param_i))$\;
-        $\param_{i+1} \gets \param_i + \Delta_i$\;
+Initialize $\param_0^\star = \param_0$\; 
+\For{$t = 1, \dots, T$ \textcolor{forestgreen}{\tcp*{interactions with the world}}}{ 
+    Observe $x_t$, set $\param_0 = \param_{t-1}^\star$, $i=0$\;
+    \While{not finished \textcolor{forestgreen}{\tcp*{model update}}}{ 
+        $\param_{i+1} \gets \param_i + \operatorname{STEP}(\param_i)$\;
         $i \gets i + 1$\;
     }
-    $\param_t^\star \gets \param_i$ \tcp*{store new optimum}
-    Compute $g_t$ \tcp*{update loss approximation}
+    $\param_t^\star \gets \param_i$ \textcolor{forestgreen}{\tcp*{store new optimum}}
+    Compute $g_t$ or $\mathrm{TR}_{t}(\param_t^\star)$ \textcolor{forestgreen}{\tcp*{update $\operatorname{STEP}$}}
 }
-\Return $\param_T^\star$, $g_T$
+\Return $\param_T^\star$
 \end{algorithm}
 \end{minipage}
 \end{center}
-\end{defn}
 
 \vspace{0.5em}
-\noindent\textbf{Discussion.}
-Two main ingredients characterize this formulation: the loss approximation $g_{t-1}(\cdot)$ and the operator \texttt{STEP}.  
-Depending on the chosen \texttt{STEP}, different aspects of past losses must be approximated.  
-For instance, when \texttt{STEP} is in penalty form and based on a first-order method, the relevant equivalence is on the \emph{gradients} of the loss;  
-in the projection form, equivalence is on the \emph{feasible region} of the loss.  
-In practice, approximating the feasible set may be simpler than accurately reconstructing the gradients of all past losses.
-\todo{Include a short table later summarizing types of $g_t$ for different algorithms...}
+\todo{Include a short table later summarizing types of STEP for different algorithms...}
 
-Function approximation and constrained optimization are both well-studied problems.  
-Viewing continual learning through this lens not only unifies existing algorithms but also opens the door to a more systematic theoretical analysis.  
-In the following sections, we adopt this viewpoint to interpret several families of continual learning methods as specific instances of~\cref{def:cl-loss-approx}, characterized by distinct choices of \texttt{STEP} and $g$.
+Broadly, \emph{each algorithm consists of two nested loops}: the outer loop governs interactions with the world (observations), while the inner loop governs the consequent model update process. The duration of the model update depends on the specific algorithm and corresponds to the number of optimization steps performed. In task-based continual learning, each task is typically processed via multiple optimization steps; in pure online continual learning, only a single step may be permitted. Furthermore, while we assume for simplicity that the model is updated after \emph{each} interaction, the formulation generalizes naturally to deferred updates or lower update frequencies.
 
-\noindent\emph{Notation.}  
-When writing $g_t(\param)$, we refer to an approximation of $\loss(\param, x_{1:t})$;  
-when writing $g(\param, x)$, we refer to an approximation of $\loss(\param, x)$ for a generic $x$.
+In order to properly account for the total number of computations, we explicitly distinguish between two sources of cost: \emph{per-iteration} operations and \emph{per-interaction} operations. \textbf{Per-iteration operations:} These are computations performed within the inner optimization loop, repeated multiple times per interaction. \textbf{Per-interaction operations:} These are computations performed within the outer loop, executed once per interaction. In continual learning, these primarily involve the updates required to maintain the approximation $g_t$ or the trust region $\mathrm{TR}_{t}(\param_t^\star)$ (e.g., updating the replay buffer, computing the Fisher matrix, or storing prototypes).
 
-\subsection{Assessing Computational Complexity}
-Any continual learning algorithm defined by~\cref{def:cl-loss-approx} naturally decomposes into two phases.  
-For each new observation $x_t$, the algorithm performs:
-% \begin{enumerate}
-    (1) a {processing step} (the inner loop of~\cref{alg:cl-loss-approx}), producing a new parameter estimate $\param_t^\star$, and  
-    (2) an {update step}, where the loss approximation $g_t(\param)$ is recomputed.
-% \end{enumerate}
-We impose no assumptions on the duration of the processing step: in the standard (task-based) scenario, each task can be processed for multiple optimization steps; in online continual learning, only a single pass over the data may be permitted.
-
-\vspace{0.5em}
-Based on this two-phase structure, we distinguish between:
-\begin{itemize}
-    \item \textbf{Online operations:} computations within the inner loop, repeated potentially multiple times per observation.
-    \item \textbf{Offline operations:} computations between observations, primarily those needed to update $g_t(\param)$.  
-    These are typically performed once per observation (or every $K$ observations, in sparse update schemes).
-\end{itemize}
-
-This distinction is crucial for evaluating the overall computational cost of a CL algorithm.  
-Historically, many studies have compared methods based solely on their online efficiency, neglecting the offline costs associated with maintaining or updating the approximation $g_t$.  
-In practice, the most effective algorithm achieves an optimal trade-off between online and offline computation—balancing immediate responsiveness with long-term stability.
+Historically, many studies have evaluated the computational cost of CL methods based solely on per-iteration efficiency, neglecting the per-interaction overhead associated with maintaining expensive approximations or constraints. This oversight stems from the dominance of the task-based setting in classic literature, where each observation corresponds to a large dataset and the number of optimization steps is high, rendering the inner loop dominant.
+More generally, the lowest cost algorithm is the one which achieves an optimal trade-off between per-iteration and per-interaction computation--balancing immediate responsiveness with long-term stability.
 
 
-\section{A review of existing algorithms}
+\section{Literature review}
 \label{sec:review}
 
-\todo{Note for self here}
-% PLAN:
-% We'll review the main CL approaches as in the classic categorization, 
-% while connecting to current trends (e.g., LLM fine-tuning and PEFT).
-% It might be worth a short section in the intro noting that LLMs also suffer from forgetting.
-% At the end of the review, emphasize that despite the large number of algorithms,
-% theoretical understanding has lagged behind — motivating our framework.
-% Main insight: most progress in CL can be traced back to three ideas:
-% (1) replay (30 years ago), (2) parameter isolation (10 years ago),
-% and (3) pretraining / lazy adaptation. Everything else is a mix thereof.
-% Mention Prabhu’s work explicitly.
-%
+% \todo{Note for self here}
+% PLAN:§
 % Nice possible sentence: 
 % "We seek to contribute to understanding the fundamental ideas of CL and 
-% highlight its many theoretical and empirical open problems. In doing so, 
-% we focus on methods that improve, reinterpret, or analyze replay-based strategies, 
-% as replay remains the central empirical backbone of most successful CL algorithms."
+% highlight its many theoretical and empirical open problems. 
 
-In reviewing the literature, we follow the standard categorization of continual learning (CL) methods, which—with minor variations—has been adopted across multiple surveys \citep{parisiContinualLifelongLearning2019,delangeContinualLearningSurvey2022}.  
-In particular, we take as reference the taxonomy proposed by \citet{wangComprehensiveSurveyContinual2024a}, which divides the literature into five broad classes:  
-\emph{replay}, \emph{regularization}, \emph{optimization-based}, \emph{architecture-based}, and \emph{representation-based} methods.  
+We review the literature distinguishing between the two broad categories which we identified above: unconstrained and constrained methods. We connect pre-existing categories of continual learning methods to the framework introduced in~\cref{alg:cl-loss-approx}, by specifying how each algorithm defines the $\operatorname{STEP}$ operator, and either the approximation $g_t$ or the trust region $\mathrm{TR}_{t}(\param_t^\star)$.
 
-Each of these classes can be further subdivided, leading to a complex, hierarchical landscape of algorithms.  
-However, this classification, while exhaustive, often obscures conceptual equivalences:  
-methods that appear distinct algorithmically may in fact implement the same underlying principle of avoiding forgetting.  
-Furthermore, the boundaries between categories are porous—algorithms often combine multiple mechanisms (e.g., regularization with replay).  
-In the following, we re-interpret these categories under the theoretical lens of \cref{def:cl-loss-approx}, showing that most continual learning algorithms can be viewed as particular instantiations of the generic optimization framework introduced above.
 
-\subsection{Replay}
-\label{ssec:replay}
 
-Experience replay (ER) is the oldest and arguably most influential class of continual learning (CL) algorithms.  
-First introduced by \citet{robinsCatastrophicForgettingNeural1993,robinsCatastrophicForgettingRehearsal1995}, it was inspired by hippocampal replay mechanisms observed in biological memory consolidation \citep{hayesReplayDeepLearning2021}.  
-Remarkably, despite its age, replay remains among the strongest baselines even today \citep{buzzegaRethinkingExperienceReplay2020,buzzegaDarkExperienceGeneral2020}.  
-Recent large-scale architectures, including LLMs, also rely implicitly on replay-like mechanisms through continual pretraining or mixture-of-experts routing \todo{Add explicit LLM reference}.  
-Below, we review how replay-based methods have evolved along several key design axes.
+\giulia{Will add some schematic figures here}
 
-\paragraph{Experience Replay (ER).}  
-The standard ER algorithm approximates the cumulative loss over past data by sampling a subset of $B$ stored examples:
-\begin{align*}
-& g_{t-1}(\param) = \loss(\param, \mathcal{B}_{t-1}), \\
-& \mathcal{B}_{t-1} \subset x_{1:t-1}, \qquad |\mathcal{B}_{t-1}| = B.
-\end{align*}
-When $B = t-1$, ER recovers the original aggregate objective.  
-Larger buffers yield better approximations, but also higher computational cost.  
-Thus, the buffer size (or equivalently, the fraction of past data replayed per step) directly controls the trade-off between performance and compute.
+\subsection{Unconstrained methods}
+\label{ssec:unconstrained}
 
-\paragraph{Generative replay.}
-A natural generalization is to replace the fixed buffer with a learned generative model $\mathcal{G}$ that approximates the past data distribution:
+The continual learning algorithms discussed in this section all implement an unconstrained $\operatorname{STEP}$ operator, as defined in~\cref{def:step-penalty-form}. As we will see, they employ differing approximations of the past losses $g_{t-1} \approx \loss_{1:t-1}$, resulting in distinct trade-offs between computational cost and performance.
+
+
+\subsubsection{Experience replay}
+\label{sssec:replay}
+Among the recognised families of continual learning algorithms, the oldest and most influential class is Experience Replay (ER).
+First introduced by \citet{robinsCatastrophicForgettingNeural1993,robinsCatastrophicForgettingRehearsal1995}, it was inspired by hippocampal replay mechanisms observed in biological memory consolidation \citep{hayesReplayDeepLearning2021}, from which it derives its name.  
+Remarkably, despite its age, replay remains among the strongest baselines even today \citep{buzzegaRethinkingExperienceReplay2020,buzzegaDarkExperienceGeneral2020}, and has been also applied to large-scale applications, including LLMs pre-training and sequential fine-tuning.\todo{Add LLM reference}.  
+Below, we review how replay-based methods vary along several key design axes. In the simplest form, ER builds a buffer $\mathcal{B}_{t-1} \subset x_{1:t-1}$ of past data, and approximates the loss over the full past data as 
 \[
-\texttt{STEP}(\loss(x_{1:t-1})) 
-\approx \texttt{STEP}\!\left(\mathbb{E}_{x \sim \mathcal{G}}[\loss(x)]\right).
+g_{t-1}(\param) = \loss(\param, \mathcal{B}_{t-1}).
 \]
-Introduced by \citet{shinContinualLearningDeep2017}, this idea employs GANs to synthesize pseudo-samples of previous tasks.  
-However, generative replay inherits two main challenges:  
-(1) training the generator continually increases the overall computational cost, and  
-(2) the generator itself suffers from forgetting.  
-To address the first issue, \citet{liuGenerativeFeatureReplay2020} proposed generating features rather than raw inputs—requiring an additional CL mechanism to stabilize the feature extractor.  
-Recent work explores diffusion-based generators \citep{gaoDDGRContinualLearning2023,kimDiffusionMeetsFewshot2025}, further blurring the line between replay and generative modeling.  
-With the rise of powerful generative models, the CL community has also begun to study the continual training of generators themselves \citep{guoComprehensiveSurveyContinual2025}.
+The per-interaction cost is negligible, as the operations consist of storing a small subset of past data. However, the per-iteration cost is proportional to the buffer size.  
 
-\paragraph{Better memories.}
-Because the computational cost of ER scales with buffer size $B$, a major research direction focuses on selecting smaller yet more informative buffers:
+\paragraph{Generative ER.}
+Alternatively to sample from a fixed buffer, one may sample from a generative model of the past data: $g_{t-1}(\param) = \mathbb{E}_{x \sim \mathcal{G}}[\loss(\param, x)]$.
+Introduced by \citet{shinContinualLearningDeep2017}, the first implementation employs GANs to synthesize pseudo-samples of previous tasks, while recent work explores diffusion-based generators \citep{gaoDDGRContinualLearning2023,kimDiffusionMeetsFewshot2025}. 
+However, generative replay creates two main challenges of its own:  
+(1) training the generator is costly, and  
+(2) when trained continually, the generator itself suffers from forgetting.  
+To address the first issue, \citet{liuGenerativeFeatureReplay2020} proposed generating features rather than raw inputs— but this still requires a CL mechanism to stabilize the feature extractor.   
+With the rise of powerful generative models, the CL community has increasingly focused on the continual training of generators themselves \citep[we refer the reader to][for a recent survey]{guoComprehensiveSurveyContinual2025}.
+
+\paragraph{Minimal buffers.}
+Larger buffers naturally provide a better approximation of the past loss, but they incur higher computational complexity. Consequently, substantial research has focused on identifying more informative buffers, which can be formulated as a coreset selection problem:
 \[
-\mathcal{B}_{t-1} = 
-\argmin_{S, |S| = B}
-\texttt{STEP}(\loss_t + \loss(S)) 
-\approx \texttt{STEP}(\loss(x_{1:t})), 
-\quad S \subseteq x_{1:t-1}.
+\mathcal{B}_{t-1}^\star = 
+\min_{|S|,S \subseteq x_{1:t-1}}
+\operatorname{BASE}(\loss_t + \lambda\loss(S)) 
+\approx \operatorname{BASE}(\loss(x_{1:t})).
 \]
-The objective is to select a subset that best preserves the optimization trajectory of the full aggregate loss.  
-When \texttt{STEP} is gradient-based, this translates to choosing samples whose gradients best approximate those of the full dataset.  
-Gradient-based coreset selection has been widely studied \citep{aljundiGradientBasedSample2019,borsosCoresetsBilevelOptimization2020a,yoonOnlineCoresetSelection2021,tiwariGCRGradientCoreset2022}, though often at high computational cost.  
+In other words, the goal is to find a minimum size buffer that best preserves the optimization trajectory of the full average loss. For complex models the above problem is intractable, however several approximation have been proposed. 
+When the optimizer $\operatorname{BASE}$ is gradient-based, this translates to choosing samples whose gradients best approximate those of the full dataset.  
+Gradient-based coreset selection has been widely studied in continual learning \citep{aljundiGradientBasedSample2019,borsosCoresetsBilevelOptimization2020a,yoonOnlineCoresetSelection2021,tiwariGCRGradientCoreset2022}, though often at high (per-interaction) computational cost.  
+Other methods employ meta-learning \citep{riemerLearningLearnForgetting2018}, influence estimation \citep{sunExploringExampleInfluence2022}, or bilevel optimization \citep{aljundiOnlineContinualLearning2019,chaudhryUsingHindsightAnchor2021}, which further increase computational complexity.  
+This raises a fundamental question, which remains mostly un-addressed in the literature:  
+\emph{would these buffer selection methods outperform uniform sampling if the same compute needed to find the optimal buffer were used to store and process a largely uniformly sampled buffer?}
+Empirical results from \citet{prabhuComputationallyBudgetedContinual2023} suggest that under a fixed total compute budget, “\emph{costly sampling strategies perform significantly worse than simple uniform replay}.” \todo{later make a note on reinforcement learning}
+% By contrast, in reinforcement learning, prioritized replay has proven effective at accelerating convergence \citep{schaulPRIORITIZEDEXPERIENCEREPLAY2016}, motivating extensive work on buffer optimization and sampling strategies \citep{zhaExperienceReplayOptimization2019,sunAttentiveExperienceReplay2020,nevesWhenLessMay2022}.  
+% We refer readers to \citet{nevesAdvancesChallengesLearning2024} for a detailed survey.  This contrast raises an open question:  is the discrepancy due to the stronger non-stationarity of RL—where each policy update shifts the data distribution—or has supervised CL simply not yet found its “prioritized” equivalent?
 
-Many methods employ meta-learning \citep{riemerLearningLearnForgetting2018}, influence estimation \citep{sunExploringExampleInfluence2022}, or bilevel optimization \citep{aljundiOnlineContinualLearning2019,chaudhryUsingHindsightAnchor2021}, which further increase offline complexity.  
-This raises a fundamental question:  
-\emph{if the same additional compute were used to replay more samples uniformly, would performance still improve?}
-
-Empirical results from \citet{prabhuComputationallyBudgetedContinual2023} suggest not: under a fixed compute budget, “\emph{costly sampling strategies perform significantly worse than simple uniform replay}.”  
-By contrast, in reinforcement learning, prioritized replay has proven effective at accelerating convergence \citep{schaulPRIORITIZEDEXPERIENCEREPLAY2016}, motivating extensive work on buffer optimization and sampling strategies \citep{zhaExperienceReplayOptimization2019,sunAttentiveExperienceReplay2020,nevesWhenLessMay2022}.  
-We refer readers to \citet{nevesAdvancesChallengesLearning2024} for a detailed survey.  
-This contrast raises an open question:  
-is the discrepancy due to the stronger non-stationarity of RL—where each policy update shifts the data distribution—or has supervised CL simply not yet found its “prioritized” equivalent?
-
-\paragraph{Better approximations.}
-An orthogonal approach to reducing buffer size is to improve the functional approximation $g_{t-1}$.  
-Several methods modify the form of $g$ while keeping the buffer fixed, e.g., \citet{rebuffiICaRLIncrementalClassifier2017,houLearningUnifiedClassifier2019a,simonLearningGeodesicPath2021,iscenMemoryEfficientIncrementalLearning2020}.  
-A particularly influential variant is \emph{Dark Experience Replay} (DER) \citep{buzzegaDarkExperienceGeneral2020,boschiniClassIncrementalContinualLearning2023}, which augments ER with a distillation term:
+\paragraph{Knowledge Distillation.}
+Surprisingly, another approach to reduce the buffer size $B$ without sacrificing performance is to use Knowledge Distillation \citep{hintonDistillingKnowledgeNeural2015}, \citep[e.g.,][]{rebuffiICaRLIncrementalClassifier2017,houLearningUnifiedClassifier2019a,simonLearningGeodesicPath2021,iscenMemoryEfficientIncrementalLearning2020}.
+A particularly interesting case is \emph{Dark Experience Replay} (DER) \citep{buzzegaDarkExperienceGeneral2020,boschiniClassIncrementalContinualLearning2023}, which modifies ER simply swapping the real targets $y$ with the model outputs after processing the observation $\tilde{x}_i^o := f_{\theta_i^\star}(x_i^{i})$:
 \[
-g(\param, x_i) = \loss(\param, (x_i^{i}, \tilde{x}_i^o)), 
-\qquad \tilde{x}_i^o = f_{\theta_i^\star}(x_i^{i}).
+g(\param, x_i) = \loss(\param, (x_i^{i}, \tilde{x}_i^o)).
 \]
 This simple modification yields substantial gains—especially for small buffers—without increasing computational cost.  
-Interestingly, earlier distillation-based methods such as LwF \citep{liLearningForgetting2017a} and iCaRL \citep{rebuffiICaRLIncrementalClassifier2017} perform worse, likely due to less effective teacher selection: DER uses the online model as the teacher, rather than a task-end snapshot.\todo{Add note clarifying this difference.}  
-A natural open question is whether DER’s improvement stems primarily from better gradient approximation or from an implicit regularization effect during optimization.
+Interestingly, earlier distillation-based methods such as LwF \citep{liLearningForgetting2017a} and iCaRL \citep{rebuffiICaRLIncrementalClassifier2017} perform worse, likely due to less effective teacher selection: LwF and iCarl use the latest model as a teacher, while DER uses snapshots from the model history. The true source of DER's improvement is still unclear, although recent analysis indicate that there may be more gains to be had from distillation \citep{lanzillottaRevisitingKnowledgeDistillation2025} in CL.
+% A natural open question is whether DER’s improvement stems primarily from better gradient approximation or from an implicit regularization effect during optimization.
 
-Another line of work employs a local first-order approximation of past losses, leading to the \emph{projection-based} replay family.  
-Gradient Episodic Memory (GEM) \citep{lopez-pazGradientEpisodicMemory2017} constrains updates to avoid increasing any replay loss:
-\[
-g(\param + \delta, x) \approx \loss(\param, x) + 
-\delta^\top \nabla_\param \loss(\param, x)
-\]
-Then the feasible set (trust region) at time $t$ is defined as:
-\[
-\mathrm{TR}_{t-1}(\param, \mathcal{B}_{t-1}) = 
-\{\param + \delta \in \mathbb{R}^d \,|\, 
-\delta^\top \nabla_\param \loss(\param, x) \ge 0, 
-\;\forall x \in \mathcal{B}_{t-1}\}.
-\]
-This requires solving a quadratic program per iteration, making GEM computationally expensive due to per-sample gradient computations.  
-\citet{chaudhryEfficientLifelongLearning2019} proposed A-GEM, which enforces a single constraint on the average replay loss, achieving a more favorable trade-off between stability and efficiency.  
 
-\paragraph{Discussion.}
-Across the spectrum of replay algorithms, performance typically increases with buffer size $B$, while computational cost grows at least linearly.  
-Approaches that reduce $B$—through sampling, distillation, or constrained optimization—often shift the cost to more complex computations.  
-A unified analysis of the trade-offs between buffer size, approximation quality, and online/offline cost remains missing.  
-We summarize these trends in \cref{tab:replay-comparison}, which reports representative methods and their associated computational profiles.
+% \paragraph{Assessing the computational costs.}
+% Across the spectrum of replay algorithms, performance typically increases with buffer size $B$, while computational cost grows at least linearly.  
+% Approaches that reduce $B$—through sampling, distillation, or constrained optimization—often shift the cost to more complex computations.  
+% A unified analysis of the trade-offs between buffer size, approximation quality, and online/offline cost remains missing.  
+% We summarize these trends in \cref{tab:replay-comparison}, which reports representative methods and their associated computational profiles.
 
-\giulia{Insert here a comparative table summarizing replay methods, form of $\texttt{STEP}$, approximation $g$, online/offline cost, buffer size, and key idea.}
 
-\subsection{Regularization}
-\label{sec:regularization}
 
-Regularization-based methods form one of the earliest and conceptually most elegant families of continual learning (CL) algorithms.  
-Their central idea is to preserve knowledge of past tasks by introducing an explicit regularizer into the loss function, penalizing parameter updates that would harm previous performance.  
-Formally, for a choice of regularizer $\mathcal{R}_{t-1}(\param)$, the aggregate loss is approximated as:
-\[
-    \texttt{STEP}\big(\loss_t(\param) + \mathcal{R}_{t-1}(\param)\big)
-    \approx 
-    \texttt{STEP}\big(\loss_{1:t}(\param)\big),
-\]
-where the regularizer serves as a surrogate for past tasks:
-\[
-    g_{t-1}(\param) = \mathcal{R}_{t-1}(\param).
-\]
-When \texttt{STEP} represents a gradient-based update, effectiveness requires
-$\nabla \mathcal{R}_{t-1}(\param) \approx \nabla \loss_{1:t-1}(\param)$,
-so that the regularizer reproduces the cumulative gradient of prior losses.  
-This gradient-matching view was made explicit in the \emph{K-priors} framework \citep{khanKnowledgeAdaptationPriors2021,daxbergerImprovingContinualLearning2023}, which designs $\mathcal{R}$ to reconstruct past gradients directly.
+\subsubsection{Regularization}
+\label{ssec:regularization}
+
+Instead of relying on past data or data distributions to approximate the past loss function, regularization methods construct a surrogate $g_{t-1} \approx \loss_{1:t-1}$ solely as a function of only the model parameters $\param$. The \emph{regularizer} $g_{t-1}$ is typically a smooth function designed to preserve essential geometric features of the past loss landscape. For example, when using gradient descent, it is useful if $\grad g_{t-1}(\param) \approx \grad \loss_{1:t-1}(\param)$ for all $\param$.  
+This gradient-matching view was made explicit in the \emph{K-priors} framework \citep{khanKnowledgeAdaptationPriors2021,daxbergerImprovingContinualLearning2023}, which designs $g$ to reconstruct past gradients directly. 
+
+Computationally, regularization allows important savings in the number of gradient evaluations required to compute $g_{t-1}$, when compared to replay. The regularizer is evaluated only once per parameter update, instead of once per replay sample, effectively reducing the per-iteration complexity from $\mathcal{O}(B)$ to $\mathcal{O}(1)$. However, the per-interaction cost may scale with the size of the past data, as accurately capturing the geometry of the loss function may require processing the entire past dataset or performing expensive matrix operations.
 
 \paragraph{Quadratic regularization.}
-The most widely used regularizers are quadratic in $\param$ and can be written as:
+The most widely used regularizers are quadratic functions in $\param$, which typically consist in a Mahlanobis distance from an anchor point, usually chosen to be the model parameters at the end of the previous observation cycle $\param_{t-1}^\star$. In formula: 
+\begin{align}
+    \label{eq:quadratic-approx}
+    g_{t-1}(\param) = 
+    (\param - \param_{t-1}^\star)^\top {Q}_{t-1} (\param - \param_{t-1}^\star),
+\end{align}
+where ${Q}_{t-1}$ is a positive semi-definite matrix encoding the metric.  
+The first use of quadratic regularization was in Elastic Weight Consolidation (EWC) \citep{kirkpatrickOvercomingCatastrophicForgetting2017}, where ${Q}_{t-1}$ is the diagonal of the Fisher Information Matrix. Similar formulations such as Synaptic Intelligence (SI) \citep{zenkeContinualLearningSynaptic2017} and Memory Aware Synapses (MAS) \citep{aljundiGradientBasedSample2019} were shown by \citet{benzingUnifyingRegularisationMethods2021} to be other cases of FIM-based approximations. The choice of approximation \cref{eq:quadratic-approx} may seem too restrictive and inaccurate for neural networks. The formula can be easily derived from the second-order Taylor expansion of the loss function $\mathcal{T}_2(\param; \loss_{1:t-1}, \param_{t-1}^\star)$, when assuming that $\param_{t-1}^\star$ is a local minimum of the loss function.
 \[
-    \mathcal{R}_{t-1}(\param) = 
-    (\param - \param_{t-1}^\star)^\top \mathbf{Q}_{t-1} (\param - \param_{t-1}^\star),
+\mathcal{T}_2(\param; \loss_{1:t-1}, \param_{t-1}^\star)
+    = 
+     \nabla\loss_{1:t-1}(\param_{t-1}^\star)^\top (\param - \param_{t-1}^\star)
+    + \tfrac{1}{2}(\param - \param_{t-1}^\star)^\top \nabla^2\loss_{1:t-1}(\param_{t-1}^\star) (\param - \param_{t-1}^\star) + \text{cnst.}
 \]
-where $\mathbf{Q}_{t-1}$ is a positive semi-definite matrix encoding the importance of each parameter.  
-Classic examples include Elastic Weight Consolidation (EWC) \citep{kirkpatrickOvercomingCatastrophicForgetting2017}, where $\mathbf{Q}_{t-1}$ is the diagonal of the Fisher Information Matrix (FIM),\footnote{$F(\param, \data_i) = \mathbb{E}_{(x, y) \sim \data_i}[\nabla_{\param} \log p(y \mid x; \param)]$.}  
-and related formulations such as Synaptic Intelligence (SI) \citep{zenkeContinualLearningSynaptic2017} and Memory Aware Synapses (MAS) \citep{aljundiGradientBasedSample2019}, which were later shown by \citet{benzingUnifyingRegularisationMethods2021} to be special cases of FIM-based approximations.
+When $\param_{t-1}^\star$ is a local minimum, the first term vanishes, and one recovers the quadratic form with ${Q}_{t-1} = \nabla^2\loss_{1:t-1}(\param_{t-1}^\star)$ (up to a constant term). Moreover, when the model fits the data well (i.e., the error is close to zero), the Hessian is dominated by its Generalized Gauss-Newton (GGN) component. For negative log-likelihood objectives in the exponential family, the GGN coincides exactly with the Fisher Information Matrix \todo{citation or actual explanations here}. The Fisher offers two distinct advantages over the exact Hessian: (1) it is guaranteed to be positive-semi-definite, ensuring convexity and non-negativity and (2) it can be computed from first derivatives only, which are cheaper than second derivatives. For very large models, materializing the full $P\times P$ matrix in memory may be infeasible (where $P$ is the size of the model); thus, practical implementations rely on diagonal or block-diagonal approximations \citep{ritterOnlineStructuredLaplace2018,yinOptimizationGeneralizationRegularizationbased2020,kirkpatrickOvercomingCatastrophicForgetting2017}.
 
-Quadratic regularization naturally arises from a second-order Taylor expansion of the aggregate loss:
-\[
-\tau_2(\param; \loss_{1:t-1}, \param_0)
-    = \loss_{1:t-1}(\param_0)
-    + \nabla\loss_{1:t-1}(\param_0)^\top (\param - \param_0)
-    + \tfrac{1}{2}(\param - \param_0)^\top \nabla^2\loss_{1:t-1}(\param_0) (\param - \param_0).
-\]
-If the expansion center $\param_0$ is taken as the last solution $\param_{t-1}^\star$, the gradient term vanishes, and one recovers the quadratic form with $\mathbf{Q}_{t-1} = \nabla^2\loss_{1:t-1}(\param_{t-1}^\star)$.  
-In practice, computing or storing the full Hessian is infeasible, so efficient approximations are used—typically its diagonal, Kronecker-factored versions, or the Generalized Gauss–Newton (GGN) matrix \citep{ritterOnlineStructuredLaplace2018,yinOptimizationGeneralizationRegularizationbased2020,kirkpatrickOvercomingCatastrophicForgetting2017}.
+The derivation from Taylor expansion exposes a fundamental limitation of all approximations in the form of~\cref{eq:quadratic-approx}: like the expansion itself, they are accurate only within a local neighborhood of the center $\param_{t-1}^\star$. In practice, regularization methods are often used "improperly," allowing the model to drift far outside the region where the quadratic approximation remains valid (i.e., without a strictly enforced \emph{trust region}). This fact alone explains the relative lower performance of regularization methods compared to other continual learning algorithms, and their sensitivity to hyperparameters influencing the local geometry—such as learning rate, batch size, and model capacity. Moreover, to minimize \emph{consolidation cost}, many methods update the metric ${Q}_{t-1}$ using only the most recent observation $x_t$, exploiting the additivity of the Fisher/Hessian. While this reduces the consolidation complexity from $O(t)$ to $O(1)$, it introduces approximation errors, as the curvature estimated at a previous optimum  $\param_{i}^\star$ may not accurately reflect the geometry at the current optimum $\param_t$. These implementation choices exemplify the recurring trade-off between computational efficiency and approximation fidelity.\todo{A mention of the implicit linearity in the network function when using the Fisher.}
 
-The success of quadratic regularization depends critically on how accurately $\mathcal{R}_{t-1}$ captures the curvature of the past loss surface.  
-More precise Hessian estimates improve performance but incur higher computational cost, leading to a fundamental trade-off between fidelity and efficiency.  
-Moreover, as noted by \citet{lanzillottaLocalVsGlobal2024}, a more fundamental issue arises: it remains unclear to what extent neural network loss surfaces can be meaningfully approximated by quadratic functions.
-This explains the strong sensitivity of these methods to hyperparameters influencing the local geometry—such as learning rate, batch size, and model capacity.
+
+
 
 \paragraph{Variational inference perspective.}
-A distinctive advantage of regularization-based methods is their close conceptual link to Bayesian learning.  
-Indeed, many can be reinterpreted as approximate Bayesian updates \citep{opperBayesianApproachOnline1999,khanBayesianLearningRule2024}.  
+Many regularization methods can also be understod as approximate Bayesian updates \citep{opperBayesianApproachOnline1999,khanBayesianLearningRule2024}.  
 In the Bayesian setting, the posterior after observing $x_t$ is given by:
 \[
 P(\param \mid x_{1:t}) \propto P(\param \mid x_{1:t-1})\, P(x_t \mid \param).
 \]
-Approximating this posterior via a variational distribution $q_t(\param)$ yields:
-\[
-q_t(\param) = 
-\arg\min_{q(\param)} \, \mathrm{D_{KL}}\!\left(q(\param) \,\|\, P(\param \mid x_{1:t})\right),
-\]
-which can be rewritten as:
-\[
-q_t(\param) = 
+Approximating this posterior via a variational distribution $q_t(\param)$ leads to the following objective:
+\begin{align}
+    q_t(\param) 
+    & = 
+\arg\min_{q(\param)} \, \mathrm{D_{KL}}\!\left(q(\param) \,\|\, P(\param \mid x_{1:t})\right)\\
+&= 
 \arg\min_{q(\param)} 
-\left\{
+\,\,\,
 \underbrace{\mathrm{D_{KL}}\!\left(q(\param) \,\|\, P(\param \mid x_{1:t-1})\right)}_{\text{prior term}}
 - \underbrace{\mathbb{E}_{q(\param)}[\log P(x_t \mid \param)]}_{\text{likelihood term}}
-\right\}.
-\]
+\end{align}
 This \emph{Variational Continual Learning} (VCL) framework \citep{nguyenVariationalContinualLearning2018} and its extensions \citep{swaroopImprovingUnderstandingVariational2019,looGeneralizedVariationalContinual2020,tseranNaturalVariationalContinual2018} formalize continual learning as recursive Bayesian inference.  
 Typically, $q(\param)$ is chosen to be Gaussian or another exponential-family distribution, balancing tractability and expressiveness.  
-Richer posteriors yield more faithful updates but also higher cost—mirroring the trade-offs in quadratic regularization.
-
-The quadratic regularizer can be derived as a special case of this Bayesian formulation under a Laplace approximation and mean-field assumption, an instance of the \emph{delta method} \citep{oehlertNoteDeltaMethod1992}.  
+Richer posteriors yield more faithful updates but also higher cost—mirroring the trade-offs in regularization. The quadratic regularizer can be derived as a special case of this Bayesian formulation under a Laplace approximation and mean-field assumption, an instance of the \emph{delta method} \citep{oehlertNoteDeltaMethod1992}.  
 \citet{khanKnowledgeAdaptationPosterior2025} further formalize this connection, showing that EWC and related methods correspond to specific choices of approximate posteriors within this framework.
 
-\paragraph{Functional regularization.}
 An alternative Bayesian perspective arises when the posterior is expressed in \emph{function space} rather than parameter space, as in Gaussian Processes (GPs).  
-\citet{buiStreamingSparseGaussian2017a} extended sparse GPs to the streaming setting, enabling continual updates with complexity proportional to the number of inducing points.  
-\citet{titsiasFunctionalRegularisationContinual2019} adapted this idea to neural networks by using their feature maps as GP kernels.  
-When viewed as a regularizer, this induces a \emph{functional regularization} term \citep{panContinualDeepLearning2021} that penalizes deviations of the network’s outputs from previous posterior predictions at selected inducing points.  
-This perspective naturally bridges regularization- and replay-based methods: the inducing points play the role of a learned replay buffer in function space.
-
-\paragraph{Computational considerations.}
-Regularization methods incur most of their computational cost \emph{offline}, during the update of the regularizer at the end of each task (outer loop of \cref{alg:cl-loss-approx}).  
-Online updates are typically lightweight, requiring only the evaluation of $\mathcal{R}_{t-1}(\param)$.  
-This makes regularization approaches appealing for low-latency settings, though their offline complexity may grow with $t$ depending on how $\mathcal{R}_{t-1}$ or the posterior is updated.  
-Practical implementations often trade accuracy for efficiency by adopting low-rank or diagonal approximations. For example, in most quadratic methods, $\mathbf{Q}_{t-1}$ is typically additive across samples:
-$\mathbf{Q}_{t-1} = \sum_{i=1}^{t-1} q(x_i, \param_{t-1}^\star)$ for some function $q$.  
-To reduce cost, it is often updated iteratively as 
-$\hat{\mathbf{Q}}_{t-1} = \hat{\mathbf{Q}}_{t-2} + \Delta_{t-1}$, with $\Delta_{t-1} = q(x_{t-1}, \param_{t-1}^\star)$. This introduces an approximation error, which is greater on the older data $x_i, i \ll t$:
-\[
-\mathbf{Q}_{t-1} - \hat{\mathbf{Q}}_{t-1} 
-= \sum_{i=1}^{t-1} [q(x_i, \param_{t-1}^\star) - q(x_i, \param_i^\star)].
-\]
-Additionally, when $x_t$ consists of multiple samples, subsampling within each batch compounds the error, underscoring the practical trade-off between computational feasibility and regularization fidelity.
+\citet{buiStreamingSparseGaussian2017a} extended sparse GPs to the streaming setting, 
+% enabling continual updates with complexity proportional to the number of inducing points.  
+and \citet{titsiasFunctionalRegularisationContinual2019} adapted this idea to neural networks by using their feature maps as GP kernels.  
+When viewed as a regularizer, this induces a \emph{functional regularization} term \citep{panContinualDeepLearning2021} that penalizes deviations of the network’s outputs from previous posterior predictions (a form of knowledge distillation) at selected inducing points.  
+This perspective bridges regularization and experience replay methods as the inducing points play the role of a learned replay buffer in function space.
 
 
-\subsection{Optimization-based methods}
+\giulia{Insert here a comparative table summarizing the forms of unconstrained $\operatorname{STEP}$, approximation $g$, and highlight performance and computation tradeoff}
+
+\subsection{Constrained methods}
+\label{ssec:constrained}
+
+The algorithms reviewed in this section instantiate the constrained $\operatorname{STEP}$ operator defined in~\cref{def:step-projection-form}. They are distinguished by their specific definitions of the trust region $\mathrm{TR}_{t-1}(\param_r)$, which, much like the approximations in unconstrained methods, yield distinct trade-offs between computational overhead and performance stability.
+
+\subsubsection{Approximate trust-region methods}
 \label{sec:optimization-based}
 
-Optimization-based continual learning algorithms are typically characterized by the use of a \emph{projection-form} update rule (\cref{def:step-projection-form}), where the projection operator and trust region $\mathrm{TR}(\param)$ are defined explicitly.  
-The Gradient Episodic Memory (GEM) algorithm, previously discussed among replay-based approaches, also falls into this category.  
-However, unlike GEM—which updates its trust region approximation at every optimization step—most optimization-based algorithms define or update it only once per task.  
-This design choice substantially reduces computational cost, but at the expense of approximation accuracy or learning plasticity, as we will see.
-
-A representative example is \emph{Orthogonal Gradient Descent} (OGD) \citep{farajtabarOrthogonalGradientDescent2020}, which enforces the following orthogonality constraint on the network’s \emph{function gradients}:
+This class of methods is characterized by the use of projected optimization steps, where the trust region is defined via an approximation of the loss on past data. One of the pioneering approaches in this category, Gradient Episodic Memory (GEM) \citep{lopez-pazGradientEpisodicMemory2017}, explicitly constrains updates to prevent an increase in the loss of any past observation, up to a first-order approximation. The trust region is defined as:
 \[
-\delta^\top \nabla_\param f_k(\param_{t-1}^\star, x) = 0 
-\quad \forall \, x \in \memory_{t-1}, \; k \in [C],
+\mathrm{TR}_{t-1}(\param) = 
+\{\param + \delta \in \mathbb{R}^d \,|\, 
+\delta^\top \nabla_\param \loss(\param, x) \le 0, 
+\;\forall x \in \mathcal{B}_{t-1}\},
 \]
-where $C$ denotes the number of output units and $\memory_{t-1}$ is a subset of past data $x_{1:t-1}$ available at time $t$.
+where $\mathcal{B}_{t-1}$ is again a buffer, i.e., a subset of the past observations $x_{1:t-1} \subset \mathcal{B}_{t-1}$.
+While the per-interaction cost is low (restricted to buffer maintenance), the per-iteration cost is prohibitive:
+projecting onto $\mathrm{TR}_{t-1}(\param, \mathcal{B}_{t-1})$ requires solving a quadratic program per iteration, with the number of constraints scaling with the buffer size. Due to its computational cost, it is not clear whether GEM would be preferable to a naive experience replay method, was the same amount of computation allocated to both.
+\citet{chaudhryEfficientLifelongLearning2019} proposed A-GEM, which enforces a single constraint on the average replay loss, compared to $|\mathcal{B}_{t-1}|$ constraints in GEM, achieving a more favorable trade-off between stability and efficiency.   
 
-\paragraph{Quadratic approximation interpretation.}
-This orthogonality condition can be derived from a quadratic approximation of the past losses.  
-Consider the trust region centered at $\param_{t-1}^\star$:
+Another representative example is \emph{Orthogonal Gradient Descent} (OGD) \citep{farajtabarOrthogonalGradientDescent2020}, which enforces the update $\delta$ to be orthogonal to the network’s \emph{gradients} of the past:
 \[
-\mathrm{TR}_{t-1}(\param) 
-= \{\param_{t-1}^\star + \delta \in \mathbb{R}^d 
-  \mid \loss(\param_{t-1}^\star + \delta, x) = \loss(\param_{t-1}^\star, x), \;
+\delta \perp \mathcal{N}_{t-1} \quad \mathcal{N}_{t-1} = \operatorname{span}\{ \nabla_\param f_k(\param_{t-1}^\star, x) 
+\,,\,\, x \in \memory_{t-1}, \; k \in [C]\}
+\]
+where $C$ denotes the number of output units and $\memory_{t-1}$ is a buffer as before. 
+This orthogonality condition naturally emerges from the same quadratic approximation of past losses used in regularization methods. Consider the trust region defined by exact preservation of past predictions:
+\[
+\mathrm{TR}_{t-1}(\param_{t-1}^\star) 
+= \{\param \in \mathbb{R}^d 
+  \mid \loss(\param, x) = \loss(\param_{t-1}^\star, x), \;
   \forall\,x \in \memory_{t-1}\}.
 \]
-Using a second-order expansion, we approximate:
+If we substitute the loss with its quadratic approximation \cref{eq:quadratic-approx}, $\hat\loss(\param, x) = (\param - \param_{t-1}^\star)^\top {G}_{t-1} (\param - \param_{t-1}^\star)$, where ${G}_{t-1}$ is the \emph{Generalized Gauss–Newton} approximation of the Hessian, the condition $\hat\loss(\param_{t-1}^\star, x) = 0$, implies that the update vector $\delta = \param - \param_{t-1}^\star$ lies \emph{in the null-space} of ${G}_{t-1}$. The span of the GGN is the subspace spanned by the gradients of the network's outputs on the past, $\mathcal{N}_{t-1}$. Thus, $\delta$ is in the null-space of ${G}_{t-1}$ if and only if $\delta \perp \mathcal{N}_{t-1}$, which is the orthogonality condition. This method inherits the same limitations of the regularization methods which use quadratic approximations of the past losses: the approximation is only valid locally, and it is not guaranteed to be valid everywhere in the trust region. As shown by \citet{lanzillottaLocalVsGlobal2024}, OGD shows the same bahaviour as quadratic regularization methods such as EWC, with a similar performance and sensitivity to hyperparameters. 
+
+A robust solution to this limitation is to define the trust region such that the GGN of the past remains invariant by design. \emph{Gradient Projection Memory} (GPM) \citep{sahaGradientProjectionMemory2021}, achieves this by enforcing orthogonality in the \emph{representation space} rather than the parameter space. Let $p_l(\param, x) = \phi(z_l(\param, x))$ be the network \emph{representations} at layer $l$, where $z_l(\param, x) = W_l\, p_{l-1}(\param, x)$ is a linear transformation of the output of the previous layer. GPM imposes the orthogonality condition on the update to layer $l$, $\Delta_l$, as
 \[
-g_{t-1}(\param_0 + \delta, x)
-\approx
-\loss(\param_0, x)
-+ \nabla_\param \loss(\param_0, x)^\top \delta
-+ \tfrac{1}{2}\, \delta^\top \mathbf{G}(\param_0, x)\, \delta,
+\Delta_l \perp \mathcal{R}_{t-1} \quad \mathcal{R}_{t-1} = \operatorname{span}\{p_{l-1}(\param_{t-1}^\star, x), \,\, x \in \memory_{t-1}\}.
 \]
-where $\mathbf{G}(\param_0, x)$ denotes the \emph{Generalized Gauss–Newton (GGN)} approximation of the Hessian:
+All together, the inputs to the linear transformation $p_{l-1}(\param, x)$ span the row space of the layer weights \emph{gradients}, as it's evident by the chain rule $\nabla_{W_l} f_k(\param, x) = \partial_{z_l} f_k(\param, x)\, p_{l-1}(\param, x)^\top$. Thus, like OGD, GPM effectively orthogonalizes updates against past gradients. However, the layer-wise condition is structurally stronger: due to the linearity of each layer function ensures that \emph{the network function remain constant on the past} this orthogonality ensures the \emph{network function remains constant on past data} regardless of the step size.  
+To see this, consider the update to layer $l$, and $\delta = \param - \param_{t-1}^\star$. Then, the update to layer $l$ is given by
 \[
-\mathbf{G}(\param_0, x) 
-= \sum_{k=1}^C \partial_{f_k}^2 \loss(\param_0, x)
-  \big[ \nabla_\param f_k(\param_0, x)\, \nabla_\param f_k(\param_0, x)^\top \big].
+(W_l + \Delta_l)\, p_{l-1}(\param + \delta, x)
+= W_l\, p_{l-1}(\param + \delta, x), \quad \forall\, l \in [L], \, \forall\, x \in \memory_{t-1}.
 \]
-Recognizing that 
-$\nabla_\param \loss(\param_0, \memory_{t-1})
-= \sum_{k \in [C]} \partial_{f_k} \loss(\param_0, \memory_{t-1}) \nabla_\param f_k(\param_0, \memory_{t-1})$,
-the trust region can equivalently be expressed (in a subset sense) as
-\[
-\mathrm{TR}_{t-1}(\param)
-= \{\param_{t-1}^\star + \delta 
-\mid 
-\delta^\top \nabla_\param f_k(\param_{t-1}^\star, x) = 0, 
-\;\forall\,x \in \memory_{t-1}, k \in [C]\},
-\]
-which coincides with the OGD condition.
+With this small trick, GPM preserves the validity of its approximation throughout training. This explains the consistently higher performance of GPM compared to OGD \citep{sahaGradientProjectionMemory2021}. Moreover, GPM is also computationally and memory-efficient, compared to OGD. The reason is that GPM defines the trust region in the \emph{representation space} $\mathcal{R}_{t-1}$, instead of the parameter space. However, at the same time, the low dimensionality of the representation space makes GPM consume learning capacity much quicker, meaning that it can overall fit less tasks. 
+
+% Follow-up work has extended GPM with more flexible, data-dependent feature subspaces that enable partial backward transfer and re-use of protected feature subspaces \citep{dengFlatteningSharpnessDynamic2021,linNotForgettingContinualLearning2022,linTRGPTrustRegion2022}.  Nevertheless, empirical gains on standard continual learning benchmarks remain modest, suggesting that the full potential of layer-wise orthogonality remains underexplored.
+
+Recent work applies GPM to \emph{low-rank parallel adapters} such as LoRA \citep{huLoRALowRankAdaptation2021,liangInfLoRAInterferenceFreeLowRank2024}. The adapters weights are the composition of two low-rank matrices $\Delta W = AB$ which are \emph{added} to the (frozen) original layer weights $W_0$. For linear layers, the GPM orthogonality condition guarantees constancy of the network function on the past throughout learning. The advantage in using LoRA adapters is that the updates are by design very low dimensional, and can thus make efficient use of the diminishing learning capacity of the model.
 
 
-\paragraph{Layer-wise projection: Gradient Projection Memory (GPM).}
-An influential extension of OGD is \emph{Gradient Projection Memory} (GPM) \citep{sahaGradientProjectionMemory2021}, which enforces orthogonality in a layer-wise manner.  
-Let the network decompose as:
-\begin{align*}
-    & z_l(\param, x) = W_l\, p_{l-1}(\param, x), & z_L(x) = f(\param, x),\\
-    & p_l(\param, x) = \phi(z_l(\param, x)), & p_0(\param, x) = x.
-\end{align*}
-The gradient of the $k$-th output with respect to the layer weights is
-$\nabla_{W_l} f_k(\param, x) = \partial_{z_l} f_k(\param, x)\, p_{l-1}(\param, x)^\top$.  
-Let $\Delta_l$ denote the update to layer $l$.  
-GPM imposes the orthogonality condition
-\[
-\Delta_l\, p_{l-1}(\param_{t-1}^\star, x) = 0
-\quad \forall \, x \in \memory_{t-1}, k \in [C].
-\]
-By the layer-wise decomposition, this implies
-\[
-\mathrm{tr}\!\left(\Delta_l\, \nabla_{W_l} f_k(\param_{t-1}^\star, x)^\top\right)
-= \mathrm{vec}(\Delta_l)^\top 
-  \mathrm{vec}\!\left(\nabla_{W_l} f_k(\param_{t-1}^\star, x)\right) 
-= 0,
-\]
-where we can recognise a layer-wise formulation of OGD’s orthogonality condition.  
-Importantly, the linearity of each layer function ensures that, for all $x \in \memory_{t-1}$,
-\[
-z_l(\param + \delta, x)
-= (W_l + \Delta_l)\, p_{l-1}(\param + \delta, x)
-= W_l\, p_{l-1}(\param + \delta, x),
-\]
-meaning that the layer function—and thus its gradients—remain constant within the trust region.  
-Consequently, GPM preserves the validity of its approximation throughout training.
+% Similarly, \citet{mirzadehLinearModeConnectivity2020} showed that gradient descent on the multi-task loss tends to produce a sequence of minima $\param_1^\star, \param_2^\star, \ldots, \param_C^\star$ connected by nearly linear low-loss paths.  
+% Building on this observation, they proposed constraining updates to remain on such low-loss manifolds, thereby encouraging implicit alignment with the multi-task optimum.  
+% These methods highlight how the geometry of the optimization trajectory itself can bias learning towards solutions that generalize across tasks.
 
 
-Follow-up work has extended GPM with more flexible, data-dependent feature subspaces that enable partial backward transfer and re-use of protected feature subspaces \citep{dengFlatteningSharpnessDynamic2021,linNotForgettingContinualLearning2022,linTRGPTrustRegion2022}.  
-Nevertheless, empirical gains on standard continual learning benchmarks remain modest, suggesting that the full potential of layer-wise orthogonality remains underexplored.
 
-
-\paragraph{Implicit bias.}
-A parallel line of research investigates the role of the \emph{optimization dynamics} themselves in preserving past knowledge, even without explicit loss approximations.  
-\citet{mirzadehUnderstandingRoleTraining2020} observed that higher learning rates, smaller batch sizes, and dropout can implicitly mitigate forgetting, corresponding to an \emph{implicit regularization} effect of the optimizer.  
-Similarly, \citet{mirzadehLinearModeConnectivity2020} showed that gradient descent on the multi-task loss tends to produce a sequence of minima $\param_1^\star, \param_2^\star, \ldots, \param_C^\star$ connected by nearly linear low-loss paths.  
-Building on this observation, they proposed constraining updates to remain on such low-loss manifolds, thereby encouraging implicit alignment with the multi-task optimum.  
-These methods highlight how the geometry of the optimization trajectory itself can bias learning towards solutions that generalize across tasks.
-
-\paragraph{Computational cost and performance tradeoffs.}
-Optimization-based methods span a wide spectrum in terms of computational complexity and representational efficiency.  
-GEM adopts the most accurate approximation, as it recomputes the projection constraint at every optimization step, ensuring that the loss on previous observations does not increase.  
-However, this frequent update incurs a quadratic cost in the number of tasks $t$ and scales poorly in large continual learning setups.  
-OGD reduces this cost substantially by constructing the projection space only once per observation (or per task), using function gradients computed offline.  
-This one-shot approximation yields faster updates but introduces \emph{staleness}: gradients no longer reflect the current loss landscape as the parameters evolve, leading to diminished approximation fidelity and the suppression of beneficial backward transfer.  
-In practice, OGD and related methods further reduce cost by subsampling past data when computing the projection basis, or by reusing gradient statistics $\{\nabla_\param f_k(\param_i^\star, x_i)\}_{i \in \memory_{t-1}}$ computed in earlier episodes without refreshing them.  
-While this improves scalability, it compounds the approximation error and may lead to suboptimal projections as the model drifts.  
-GPM refines the tradeoff by enforcing layer-wise orthogonality, where the local linearity of each layer ensures the validity of the projection without requiring frequent recomputation.  
-This design preserves efficiency and stability but restricts updates to narrower feature subspaces, thereby consuming representational capacity more quickly and limiting flexibility in later tasks.  
-Overall, a clear empirical trend emerges: tighter trust-region approximations and frequent projection updates yield stronger loss preservation but higher computation and memory costs, whereas coarser or layer-local approximations enhance scalability at the expense of adaptability and backward transfer.
-\giulia{Another table here}
-
-\subsection{Architecture-based}
+\subsubsection{Masking, network expansion and routing}
 \label{sec:arch-based}
 
-Architecture-based algorithms explicitly allocate portions of the network to the processing of different inputs, in both the forward and backward passes—a strategy often referred to as \emph{conditional computation} \citep{bengioEstimatingPropagatingGradients2013,bengioConditionalComputationNeural2016,shazeerOutrageouslyLargeNeural2017}. 
-We formalize this allocation using a \emph{routing mechanism} $r(x, l) \in  \mathcal{S}([1,P])$, where $x$ is the input, $l$ may identify a property of the input (e.g., class or task label), and $\mathcal{S}([1,P])$ is the superset of network parameter indices. 
-In other words, $r(x,l)$ specifies which parameters are active for a given input.%
+This set of methods avoid altoghether the per-interaction computational cost of updating $\operatorname{STEP}$, by allocating different network parameters to different tasks-a strategy often referred to as \emph{conditional computation} \citep{bengioEstimatingPropagatingGradients2013,bengioConditionalComputationNeural2016,shazeerOutrageouslyLargeNeural2017}. 
+The most generic formulation of conditional computation is given by the \emph{routing mechanism} $r(x, l)$, which specifies which parameters are active for a given input $x$ and its label $l$.
+% To formalize this allocation consider a generic \emph{routing mechanism} $r(x, l) \in  \mathcal{S}([1,P])$, where $x$ is the input, $l$ may identify a property of the input (e.g., class or task label), and $\mathcal{S}([1,P])$ is the superset of network parameter indices. 
+% In other words, $r(x,l)$ specifies which parameters are active for a given input.%
 \footnote{This defines a hard routing mechanism; soft routing can also be used, though it offers little computational or continual learning advantage in practice.}
-
-Most architecture-based continual learning (CL) methods rely on a task-structured input stream, using hard-coded routing to separate the parameters assigned to each task during the backward pass, while often sharing the forward computation across tasks. 
-Effectively, learning with only a subset of parameters is equivalent to a projected update (\cref{def:step-projection-form}) where the trust region is defined by the routing mechanism:
+Different algorithms use different routing mechanisms, below we review some examples.
+% Most architecture-based continual learning (CL) methods rely on a task-structured input stream, using hard-coded routing to separate the parameters assigned to each task during the backward pass, while often sharing the forward computation across tasks. 
+Effectively, the routing defines an axis-aligned trust-region for each task, which fixes the value of inactive parameters:
 \[
-\mathrm{TR}_{t-1}(\param) = \{\param + \delta \in \mathbb{R}^d \,|\, \delta_j = 0 \;\;\; \forall j \notin r(x_t,l_t)\}.
+\mathrm{TR}_{t-1}(\param_{t-1}^\star) = \{\param \in \mathbb{R}^d \,|\, \param_j = (\param_{t-1}^\star)_j \, \;\;\; \forall j \notin r(x_t,l_t)\}.
 \]
-Existing algorithms differ primarily in how they design $r(x_t,l_t)$ at each step~$t$. 
+Notice that the routing acts both in the forward-pass and in the backward-pass, effectively \emph{ensuring that the network function is constant on the past}. Thus, the only additional computational cost of these methods is that of designing and calling the router. Zero-additional cost implementations of the routing tend to be more wasteful in terms of model capacity, ending up fitting less tasks with the same number of parameters.
 
-\paragraph{Explicit mask learning.}
-A first family of methods directly \emph{learn} a binary mask over neurons or weights for each task, which implicitly defines a set of active parameters \citep{serraOvercomingCatastrophicForgetting2018,wortsmanSupermasksSuperposition2020,kangForgetfreeContinualLearning2022}. 
-Alternatively, pruning-based methods identify the important parameters at the end of each task, retaining them while freeing the remaining ones for future learning \citep{golkarContinualLearningNeural2019,mallyaPackNetAddingMultiple2018a,fernandoPathNetEvolutionChannels2017,rajasegaranRandomPathSelection2019,veniatEfficientContinualLearning2021}. 
-Other works partition the model into task-shared and task-specific parameters \citep{ebrahimiAdversarialContinualLearning2020,hurtadoOptimizingReusableKnowledge2021}, allowing partial re-use of knowledge while constraining interference. 
-However, parameter sharing reintroduces forgetting unless coupled with additional replay or regularization mechanisms to ensure that updates in shared subspaces remain beneficial to previous tasks.
+\paragraph{Dynamic masking.}
+One efficient way to design the router is as a binary mask over neurons or weights for each task, which can be learned through gradient descent \citep{serraOvercomingCatastrophicForgetting2018,wortsmanSupermasksSuperposition2020,kangForgetfreeContinualLearning2022}. 
+Similarly, the mask can be identified post-training through pruning \citep{,mallyaPackNetAddingMultiple2018a,fernandoPathNetEvolutionChannels2017,rajasegaranRandomPathSelection2019,veniatEfficientContinualLearning2021}, which allows more flexibility to the network. 
+Importantly, allowing \emph{parameter-reuse} across tasks by distinguishing between shared and task-specific parameters, allows a more flexbile use of the model capacity. However, the network function is no longer guaranteed to be constant on the past, which may lead to forgetting. \citep{ebrahimiAdversarialContinualLearning2020,hurtadoOptimizingReusableKnowledge2021}.
 
-\paragraph{Dynamic network expansion.}
-A second strategy assigns task-specific parameters by dynamically \emph{expanding} the network architecture. 
-This is effectively equivalent to pre-partitioning a large network across tasks, while learning on progressively larger subsets, thereby reducing forward and backward computational load in early tasks. 
-Progressive Neural Networks \citep{rusuProgressiveNeuralNetworks2016} exemplify this approach, allocating new columns of parameters per task. 
-Follow-up works such as \citet{hungCompactingPickingGrowing2019} mitigate the growth of network size by combining masking and pruning, while \citet{kumarBayesianStructuralAdaptation2021} introduce a Bayesian formulation based on an Indian Buffet Process prior to control expansion adaptively. 
+\paragraph{Network expansion.}
+A dual approach to dynamic masking is to \emph{expand} the network architecture at each task to allow for more capacity, while simultaneously freezing the backbone.
+This is effectively equivalent to an implicit static masking applied to a larger network.
+Classic examples of this approach are \emph{Progressive Neural Network} (PNN) \citep{rusuProgressiveNeuralNetworks2016}, which allocate new columns of parameters per task and \emph{Compacting, Picking, Growing} (CPG)
+\citet{hungCompactingPickingGrowing2019}, mitigating the growth of network size by pruning.
+% \citet{kumarBayesianStructuralAdaptation2021} introduce a Bayesian formulation based on an Indian Buffet Process prior to control expansion adaptively. 
+Recent work on prompt- and prefix-tuning methods \citep{wangLearningPromptContinual2022,wangDualPromptComplementaryPrompting2022,smithCODAPromptCOntinualDecomposed2023}, similarly introduces small task-specific learnable tokens or prefixes, which can be viewed as structured adapters \citep{heUnifiedViewParameterEfficient2022}.
 
-A related line of work augments pre-trained networks with lightweight, task-specific modules called \emph{adapters} \citep{rebuffiLearningMultipleVisual2017,houlsbyParameterEfficientTransferLearning2019}. 
-Adapters greatly reduce the number of trainable parameters while maintaining strong performance, but their total number typically grows linearly with the number of tasks. 
-Recent extensions attempt to fix or merge adapters \citep{ermisMemoryEfficientContinual2023,zhangContinualSequenceGeneration2022,pfeifferAdapterFusionNonDestructiveTask2021}, though these approaches often rely on replay to mitigate forgetting in shared components. 
-Prompt- and prefix-tuning methods \citep{wangLearningPromptContinual2022,wangDualPromptComplementaryPrompting2022,smithCODAPromptCOntinualDecomposed2023} similarly introduce small task-specific learnable tokens or prefixes, which can be viewed as structured adapters \citep{heUnifiedViewParameterEfficient2022}.
+% A related line of work augments pre-trained networks with lightweight, task-specific modules called \emph{adapters} \citep{rebuffiLearningMultipleVisual2017,houlsbyParameterEfficientTransferLearning2019}. Adapters greatly reduce the number of trainable parameters while maintaining strong performance, but their total number typically grows linearly with the number of tasks. Recent extensions attempt to fix or merge adapters \citep{ermisMemoryEfficientContinual2023,zhangContinualSequenceGeneration2022,pfeifferAdapterFusionNonDestructiveTask2021}, though these approaches often rely on replay to mitigate forgetting in shared components. 
+
 
 \paragraph{Mixture of Experts.}
-Finally, \emph{Mixture of Experts} (MoE) architectures represent the most general form of parameter isolation, where routing is itself a learned, data-dependent function. 
-Experts are typically subnetworks or parameter subsets of specific layers, while the rest of the model remains shared or frozen. 
-Early examples in CL include \citet{aljundiExpertGateLifelong2017} and \citet{collierRoutingNetworksCotraining2020}, where the gating function determines which expert to activate per input. 
-Subsequent work \citep{rameshModelZooGrowing2022} leveraged predictive accuracy to dynamically activate old experts for knowledge reuse. 
+\emph{Mixture of Experts} (MoE) architectures learn the router function, while pre-defining the experts.  
+Experts are subnetworks or parameter subsets of specific layers, and when an input is routed to an expert, only the expert is trained while the rest of the model remains frozen. 
+MoE in CL were adopted first by \citet{aljundiExpertGateLifelong2017,collierRoutingNetworksCotraining2020,rameshModelZooGrowing2022}. 
+% Subsequent work \citep{rameshModelZooGrowing2022} leveraged predictive accuracy to dynamically activate old experts for knowledge reuse. 
 Recently, MoE architectures have gained renewed attention in large-scale language models \citep{fedusSwitchTransformersScaling2022,duGLaMEfficientScaling2022,zhangLessBetterEfficient2025}, offering an efficient way to scale capacity without proportional increases in compute. 
-In continual learning, MoE approaches such as \citet{gururanganDEMixLayersDisentangling2021,chenLifelongLanguagePretraining2023} show improved task modularity and forward transfer, but still suffer from partial forgetting in shared layers unless complemented by replay or regularization.
+In continual learning, modern MoE approaches \citep{gururanganDEMixLayersDisentangling2021,chenLifelongLanguagePretraining2023} show improved task modularity and forward transfer, but suffer from partial forgetting in shared layers unless complemented by replay or regularization.
 
-\paragraph{Computational cost and performance tradeoffs.}
-Architecture-based methods achieve robustness to forgetting by explicitly constraining parameter sharing across tasks, effectively defining disjoint trust regions through routing.  
-However, these gains come at the cost of reduced parameter efficiency and, in most cases, linear growth in model size.  
-Hard masking and dynamic expansion offer near-perfect preservation of past performance but waste network capacity and preclude beneficial backward transfer.  
-Conversely, methods with shared subspaces or adapters achieve better parameter reuse and computational efficiency but reintroduce interference, requiring replay or additional regularization --i.e. another approximation of the past loss.  
-In practice, architectures that combine data-dependent routing (e.g., learned gating or MoE) with more accurate approximation of past losses tend to offer the best tradeoff between adaptability and stability, albeit at higher training complexity.  
-Overall, the performance–efficiency landscape for architecture-based methods mirrors that of projection-based ones: methods that isolate parameters achieve stability but poor scalability, while those that share parameters scale better but require accurate approximations of past losses to prevent forgetting.
+Overall, central to the problem of designing a router is the question of how to identify samples for which sharing the parameters is beneficial and where it is not. Even if we knew how an input affects the model dynamics, the problem is combinatorial in the number of inputs. Therefore, there is clearly a tradeoff here between defining efficient (nearly zero-cost and parameter re-use) routing strategies and maintaining robustness to forgetting.
 
-\giulia{Here I think it would be nice to have a table showing that the models which share parameters have a lower performance unless they use replay ...}
+% \paragraph{Computational cost and performance tradeoffs.}
+% Architecture-based methods achieve robustness to forgetting by explicitly constraining parameter sharing across tasks, effectively defining disjoint trust regions through routing.  
+% However, these gains come at the cost of reduced parameter efficiency and, in most cases, linear growth in model size.  
+% Hard masking and dynamic expansion offer near-perfect preservation of past performance but waste network capacity and preclude beneficial backward transfer.  
+% Conversely, methods with shared subspaces or adapters achieve better parameter reuse and computational efficiency but reintroduce interference, requiring replay or additional regularization --i.e. another approximation of the past loss.  
+% In practice, architectures that combine data-dependent routing (e.g., learned gating or MoE) with more accurate approximation of past losses tend to offer the best tradeoff between adaptability and stability, albeit at higher training complexity.  
+% Overall, the performance–efficiency landscape for architecture-based methods mirrors that of projection-based ones: methods that isolate parameters achieve stability but poor scalability, while those that share parameters scale better but require accurate approximations of past losses to prevent forgetting.
 
-\subsection{Representation-based}
-\label{sec:representation-based}
 
-Representation-based algorithms propose yet another take on the continual learning problem (\cref{sec:loss-approximation}) by directly aiming to learn generalizable representations—ideally, those that would emerge from joint training.  
-To formalize this family of approaches, we decompose the network function into a \emph{feature map} $\phi$, parametrized by $\vartheta$, and a \emph{linear head} $h$:
-\begin{align*}
-    f(\theta, x) = (h \circ \phi)(x),
-\end{align*}
-where $\vartheta, W, b$ together make up $\theta$.  
-Given this decomposition, we redefine the continual learning optimum in terms of the feature map.  
-Let $h_{t,\phi}^\star$ denote the \emph{optimal head} minimizing the loss on the entire dataset given features $\phi$:
-\[
-h_{t,\phi}^\star = \argmin_{h}\left\{\, \loss(h \circ \phi, x_{1:t}) \,\right\}.
-\]
-Then, assuming access to the optimal head $h_{t,\phi}^\star$, the \emph{optimal feature map} is given by
-\begin{align}
-    \label{eq:optimal-feature-map}
-    {\phi^\star}_t \in \argmin_{\phi} \left\{\, \loss(h_{t,\phi}^\star \circ \phi, x_{1:t}) \,\right\}.
-\end{align}
-Since the head and backbone parameters are independent, this formulation cleanly separates optimization into two subproblems.  
-We note that this formalization of representation-based continual learning is, to our knowledge, introduced here for the first time.
+\giulia{Insert here a comparative table summarizing the forms of constrained $\operatorname{STEP}$, trust region, and highlight performance and computation tradeoff}
 
-\paragraph{Feature forgetting.}
-Empirical evidence suggests that even without any explicit continual learning mechanism, knowledge encoded in intermediate representations is more stable than final performance \citep{hessKnowledgeAccumulationContinually2023,ramaseshAnatomyCatastrophicForgetting2020}.  
-This phenomenon—where the degradation in the feature extractor is milder than in the classifier—is known as \emph{feature forgetting}.  
-Concretely, the performance drop of the network $h_t \circ \phi_t$ is typically much larger than that of $h_{t,\phi}^\star \circ \phi_t$, where the head is re-optimized on all past data.  
-Although computing $h_{t,\phi}^\star$ requires full data access and is therefore diagnostic rather than practical, this insight highlights the disproportionate contribution of the head to forgetting.  
-Motivated by this, several works aim to approximate $h^\star$ without replay, while updating only the feature extractor via gradient descent \citep{houLearningUnifiedClassifier2019,wuLargeScaleIncremental2019a,zhaoMaintainingDiscriminationFairness2019}.
+\subsection{Addendum}
 
-\paragraph{On the role of the loss in reducing feature forgetting.}
-Even with an optimal head, representations learned by standard supervised objectives can drift over time.  
-A key observation in recent work is that this degradation can be mitigated by changing the training objective.  
-In particular, self-supervised learning tends to produce more stable representations across tasks \citep{madaanRepresentationalContinuityUnsupervised2022,purushwalkamChallengesContinuousSelfSupervised2022,davariProbingRepresentationForgetting2022,huHowWellDoes2022}.  
-Moreover, both supervised and self-supervised pre-training significantly improve downstream continual learning performance \citep{huHowWellDoes2022,mehtaEmpiricalInvestigationRole2023,ramaseshEffectScaleCatastrophic2021}.  
-Pre-trained representations exhibit higher stability and generalization, reducing the sensitivity of $\phi_t$ to task-specific updates.  
-Interestingly, increasing model size yields a similar stabilizing effect, but only under a lazy training regime, where large models remain close to their initialization \citep{graldiImportanceBeingLazy2025}.  
-Thus, even without explicitly searching for $\phi_t^\star$, both pre-training and self-supervision appear to yield features that evolve more smoothly over time and are less prone to disruptive changes—perhaps precisely because of their broader generalization.
+In passing, we would like to mention some additional trends in the literature worth mentioning.
 
-\paragraph{Feature projection methods.}
-Building on the constrained optimization interpretation of continual learning, one can reformulate the search for generalizable features as a constrained minimization problem.  
-Let $\Phi_{t-1}^\star$ denote the set of optimal feature maps for all past tasks.  
-Then \cref{eq:optimal-feature-map} can be rewritten as:
-\begin{align}
-    \label{eq:optimal-feature-map-constrained}
-    \phi^\star_t \in \argmin_{\phi} \left\{\, \loss(h_{t,\phi}^\star \circ \phi, x_{t}) \,\right\} 
-    \quad \text{s.t.} \quad 
-    \phi \in \Phi_{t-1}^\star.
-\end{align}
-Although not explicitly formalized as such in prior work, several methods can be interpreted as approximate solutions to this constrained problem.  
-They aim to learn a transformation mapping new task features back to old ones, thus preserving representational geometry.  
-For example, \citet{simonLearningGeodesicPath2021} use a distillation-like loss to maintain the geometric structure of the feature space, while \citet{josephEnergybasedLatentAligner2022} use an energy-based model to implicitly align new and old representations.  
-Contrastive methods such as \citet{finiSelfSupervisedModelsAre2022a,chaCo$^2$LContrastiveContinual2021} explicitly preserve representational structure via contrastive losses, while LUCIR \citep{houLearningUnifiedClassifier2019a} regularizes angular deviations in class embeddings.  
+\subsubsection{Representation space}
+Both regularization and approximate trust-region methods can be extended from parameter space to feature space. Some methods define a regularizer or trust-region over the feature space, penalizing or constraining changes in the features. For example, \citet{simonLearningGeodesicPath2021} use a distillation-like loss to maintain the geometric structure of the feature space, while \citet{josephEnergybasedLatentAligner2022} use an energy-based model to implicitly align new and old representations.  
+Contrastive methods such as \citet{finiSelfSupervisedModelsAre2022a,chaCo$^2$LContrastiveContinual2021} explicitly preserve representational structure via contrastive losses, while LUCIR \citep{houLearningUnifiedClassifier2019a} regularizes angular deviations in class embeddings.   
 
-Establishing a direct connection to the loss-approximation viewpoint is not straightforward, but it becomes clearer when considering the generalized loss where the head is optimal and only the features evolve.  
-In this case, loss approximation can be defined in feature space rather than parameter space, with any representational change evaluated by its induced loss variation.  
-Although this connection has not been rigorously formalized yet, we believe it provides a promising direction, given the many-to-one mapping between network parameters and feature representations.
+% Representation-based algorithms propose yet another take on the continual learning problem (\cref{sec:unifying-framew}) by directly aiming to learn generalizable representations—ideally, those that would emerge from joint training.  
+% To formalize this family of approaches, we decompose the network function into a \emph{feature map} $\phi$, parametrized by $\vartheta$, and a \emph{linear head} $h$:
+% \begin{align*}
+%     f(\theta, x) = (h \circ \phi)(x),
+% \end{align*}
+% where $\vartheta, W, b$ together make up $\theta$.  
+% Given this decomposition, we redefine the continual learning optimum in terms of the feature map.  
+% Let $h_{t,\phi}^\star$ denote the \emph{optimal head} minimizing the loss on the entire dataset given features $\phi$:
+% \[
+% h_{t,\phi}^\star = \argmin_{h}\left\{\, \loss(h \circ \phi, x_{1:t}) \,\right\}.
+% \]
+% Then, assuming access to the optimal head $h_{t,\phi}^\star$, the \emph{optimal feature map} is given by
+% \begin{align}
+%     \label{eq:optimal-feature-map}
+%     {\phi^\star}_t \in \argmin_{\phi} \left\{\, \loss(h_{t,\phi}^\star \circ \phi, x_{1:t}) \,\right\}.
+% \end{align}
+% Since the head and backbone parameters are independent, this formulation cleanly separates optimization into two subproblems.  
+% We note that this formalization of representation-based continual learning is, to our knowledge, introduced here for the first time.
 
-\paragraph{Computational cost and performance tradeoffs.}
-The cost of most representation-based approaches lies in computing auxiliary objectives—such as contrastive, distillation, or energy-based terms—often in feature space rather than parameter space, which can be amortized efficiently in modern frameworks.  
-Pre-training and self-supervised objectives substantially improve stability at negligible extra cost during continual learning itself, though they may require large upfront compute.  
-They forgo explicit loss approximation or parameter partitioning, instead relying on the inductive bias of learned features to preserve past knowledge.  
-However, their performance hinges on the quality and generality of the learned representations; without sufficiently rich pre-training or robust objectives, feature forgetting may still persist. 
-\giulia{I'm not really convinced of this conclusion. This category seems to be too "miscellaneous" to get to a unique conclusion.}
+\subsubsection{Laziness, SSL and pre-training}
+All the methods we have reviewed so far build on top of a $\operatorname{BASE}$ optimizer to define the $\operatorname{STEP}$ operator. In theory, these methods are designed to be agnostic to the choice of $\operatorname{BASE}$ (\cref{alg:cl-loss-approx}). However, different optimizers introduce different \emph{inductive biases}, which effectively determines the properties of the minima that the model converges to.  
+\citet{mirzadehUnderstandingRoleTraining2020} observed that higher learning rates, smaller batch sizes, and dropout implicitly mitigate forgetting. 
+% Pre-trained representations exhibit higher stability and generalization, reducing the sensitivity to task-specific updates.  
+\citet{graldiImportanceBeingLazy2025} show that lazy training regimes yield more stable representations than rich training regimes, which tend to be more sensitive to task-specific updates and thus more prone to forgetting. Therefore, they argue, increasing the model size leads to a stabilizing effect only under a lazy training regime, reconciling previously contradictory claims in the literature \citep{ramaseshEffectScaleCatastrophic2021}. 
+Finally, it has been observed that 
+self-supervised learning and pre-training tends to produce more stable representations across tasks and improve downstream continual learning performance \citep{madaanRepresentationalContinuityUnsupervised2022,purushwalkamChallengesContinuousSelfSupervised2022,davariProbingRepresentationForgetting2022,huHowWellDoes2022,mehtaEmpiricalInvestigationRole2023}.  
 
-\subsection{Final discussion.}
-Our review has revealed two central insights.
-\giulia{This conclusion is a draft.}
+\subsubsection{Deep and superficial forgetting}
+With a mechanism to extract task-relevant information encoded in the intermediate representations of a network, we can measure forgetting at any depth, not just at the head. In this way, \citet{ramaseshAnatomyCatastrophicForgetting2020} and later \citet{hessKnowledgeAccumulationContinually2023} showed that earlier layers are more stable than later layers. The intermediate-layers forgetting is called \emph{feature forgetting} or \emph{deep forgetting}, and it's typically measured at the last layer before the network head. Determining the optimal decoder requires full data access and is therefore diagnostic rather than practical. 
+Motivated by the consistently lower feature forgetting, several studies have proposed methods to approximate the optimal head without minimal or no access to past data \citep{houLearningUnifiedClassifier2019,wuLargeScaleIncremental2019a,zhaoMaintainingDiscriminationFairness2019}.
+\citet{lanzillottaAsymptoticAnalysisShallow2025} have shown that Experience Replay with very small buffers can mitigate deep forgetting, but it fails to reduce head-level forgetting.
 
-First, all continual learning algorithms—regardless of their category—can be interpreted as relying on some form of approximation of the aggregate loss on data, whether defined in parameter space, input space, or feature space.  
-The quality of this approximation largely determines the algorithm’s success: higher-fidelity approximations yield better preservation of prior knowledge, but typically come at the cost of increased computation or reduced flexibility in adapting to new tasks.  
-This underlying tension directly manifests as the classical stability–plasticity tradeoff observed across continual learning methods.
 
-Second, our unified analysis exposes conceptual equivalences that are often overlooked in existing taxonomies.  
-For instance, parameter expansion methods and mixture-of-experts architectures share the same underlying principle of subspace allocation; projection-based approaches can be viewed as implicit parameter expansion in orthogonal directions; and both regularization and projection methods derive from quadratic approximations of the loss.  
-Finally, representation-based algorithms can be naturally interpreted as projection methods operating in feature space rather than parameter space.  
-By highlighting these connections, we aim to clarify the underlying optimization structure common to seemingly distinct approaches.
+
 
 \vspace{0.5em}
 \noindent
-\giulia{Here we could do a nice diagram of all optimization-based CL " prominent" algorithms based on the nature of their approximations/step functions.}
-A visual summary of these relationships—organized by the nature of their approximation and update step—can further illustrate the shared foundations of optimization-based continual learning methods.
+\giulia{Here we could do a nice diagram of all constrained CL  algorithms based on the trust regions definitions and computational cost.}
 
 
-\section{Continual Learning used in practice}
+\section{Continual learning used in applications}
 
-Discuss continual learning in applications today and which methods work best. 
+Here I would like to mention the work on scaling up continual learning for foundation models (Irina Rish work). Most of the focus will probably be on language models. 
 %https://arxiv.org/pdf/2509.13310 
 
-
-\section{Open Questions for Continual Learning Research}
-
-Here, we could collect in one place all the open questions which we believe are important for the progress in continual learning. These are theoretical questions, which lie at the heart of the problem and delineate a research program. 
-
-{No free lunch in continual learning: the trade-off between performance and memory/computational cost}
-\giulia{We need to cite these guys https://arxiv.org/pdf/2012.12631}
+Perhaps also mention how continual learning is used currently in applications and which methods are preferred. RL should be mentioned.
 
 
-\section{Subfields and related fields}
-
-Not sure if needed? A simple note to mention these:
-
-Loss of Plasticity
-
-Continual learning x RL 
-
-Continual learning x online learning 
+I would also like to mention subfields/subcommunities of continual learning: Loss of Plasticity, C-RL, C-OL
 
 
 
-\section{Empirical Study}
-Not sure if needed? The idea is to empirically verify the tradeoff of quality of performance and computational cost for each algorithm. 
+% \section{Empirical Study}
+% Not sure if needed? The idea is to empirically verify the tradeoff of quality of performance and computational cost for each algorithm. 
 
 \section{Related Work}
-\subsection{Existing categorisation of CL literature}
 
-There are several categorisation of CL algorithms . Here we mention all the classic categorization. 
+There are several categorisation of CL algorithms . Here we mention all the classic categorization, e.g. \citet{farquharUnifyingBayesianView2019}
 
-Then we talk about the bayesian view and we make the connection to our categorization ...
-\citet{farquhar_unifying_2019}
+Discuss how our unifying perspective differs and complements existing taxonomies.
 
-Geometric intuition ...
+\section{Discussion \& Conclusions}
 
-\section{Final Conclusions}
+Discuss the benefits of this perspective. Discuss future work and open questions. 
+
+% First, all continual learning algorithms—regardless of their category—can be interpreted as relying on some form of approximation of the average cumulative loss on data, whether defined in parameter space, input space, or feature space.  
+% The quality of this approximation largely determines the algorithm’s success: higher-fidelity approximations yield better preservation of prior knowledge, but typically come at the cost of increased computation or reduced flexibility in adapting to new tasks.  
+% This underlying tension directly manifests as the classical stability–plasticity tradeoff observed across continual learning methods.
+
+% Second, our unified analysis exposes conceptual equivalences that are often overlooked in existing taxonomies.  
+% For instance, parameter expansion methods and mixture-of-experts architectures share the same underlying principle of subspace allocation; projection-based approaches can be viewed as implicit parameter expansion in orthogonal directions; and both regularization and projection methods derive from quadratic approximations of the loss.  
+% Finally, representation-based algorithms can be naturally interpreted as projection methods operating in feature space rather than parameter space.  
+% By highlighting these connections, we aim to clarify the underlying optimization structure common to seemingly distinct approaches.
+
+
 
 \subsubsection*{Broader Impact Statement}
 In this optional section, TMLR encourages authors to discuss possible repercussions of their work,
@@ -857,8 +640,8 @@ Use unnumbered third level headings for the acknowledgments. All
 acknowledgments, including those to funding agencies, go at the end of the paper.
 Only add this information once your submission is accepted and deanonymized. 
 
-\bibliography{my_library}
 \bibliographystyle{tmlr}
+\bibliography{my_library}
 
 \newpage
 \appendix
