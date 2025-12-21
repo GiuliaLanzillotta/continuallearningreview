@@ -490,23 +490,24 @@ Recent work applies GPM to \emph{low-rank parallel adapters} such as LoRA \citep
 \subsubsection{Masking, network expansion and routing}
 \label{sec:arch-based}
 
-This set of methods avoid altoghether the per-interaction computational cost of updating $\operatorname{STEP}$, by allocating different network parameters to different tasks-a strategy often referred to as \emph{conditional computation} \citep{bengioEstimatingPropagatingGradients2013,bengioConditionalComputationNeural2016,shazeerOutrageouslyLargeNeural2017}. 
-The most generic formulation of conditional computation is given by the \emph{routing mechanism} $r(x, l)$, which specifies which parameters are active for a given input $x$ and its label $l$.
+This set of methods avoid altoghether the cost of updating the trust region, STEP by explicitly partitioning the network parameters among different inputs-a strategy often referred to as \emph{conditional computation} \citep{bengioEstimatingPropagatingGradients2013,bengioConditionalComputationNeural2016,shazeerOutrageouslyLargeNeural2017}. 
+The most generic formulation of conditional computation is given by the \emph{routing mechanism} $r(x, l)$, which specifies which parameters are active for a given input $x$ and task identifier or label $l$.
 % To formalize this allocation consider a generic \emph{routing mechanism} $r(x, l) \in  \mathcal{S}([1,P])$, where $x$ is the input, $l$ may identify a property of the input (e.g., class or task label), and $\mathcal{S}([1,P])$ is the superset of network parameter indices. 
 % In other words, $r(x,l)$ specifies which parameters are active for a given input.%
 \footnote{This defines a hard routing mechanism; soft routing can also be used, though it offers little computational or continual learning advantage in practice.}
 Different algorithms use different routing mechanisms, below we review some examples.
 % Most architecture-based continual learning (CL) methods rely on a task-structured input stream, using hard-coded routing to separate the parameters assigned to each task during the backward pass, while often sharing the forward computation across tasks. 
-Effectively, the routing defines an axis-aligned trust-region for each task, which fixes the value of inactive parameters:
+Effectively, the routing mechanism defines an axis-aligned trust region for each input or task, freezing the values of all inactive parameters:
 \[
 \mathrm{TR}_{t-1}(\param_{t-1}^\star) = \{\param \in \mathbb{R}^d \,|\, \param_j = (\param_{t-1}^\star)_j \, \;\;\; \forall j \notin r(x_t,l_t)\}.
 \]
-Notice that the routing acts both in the forward-pass and in the backward-pass, effectively \emph{ensuring that the network function is constant on the past}. Thus, the only additional computational cost of these methods is that of designing and calling the router. Zero-additional cost implementations of the routing tend to be more wasteful in terms of model capacity, ending up fitting less tasks with the same number of parameters.
+Crucially, the routing logic often distinguishes between the forward and backward passes. While the forward pass may activate previously learned parameters to leverage existing knowledge (transfer), the backward pass typically enforces the trust region by freezing those parameters to prevent modification. This mechanism ensures that, for protected pathways, \emph{the network function remains constant on the past}, effectively zeroing out the \emph{per-interaction cost} of interference calculation. The primary overhead is merely the cost of designing and executing the router. However, zero-cost implementations (like rigid partitioning) often use model capacity inefficiently, fitting fewer tasks per parameter compared to methods that allow controlled sharing.
 
 \paragraph{Dynamic masking.}
 One efficient way to design the router is as a binary mask over neurons or weights for each task, which can be learned through gradient descent \citep{serraOvercomingCatastrophicForgetting2018,wortsmanSupermasksSuperposition2020,kangForgetfreeContinualLearning2022}. 
 Similarly, the mask can be identified post-training through pruning \citep{,mallyaPackNetAddingMultiple2018a,fernandoPathNetEvolutionChannels2017,rajasegaranRandomPathSelection2019,veniatEfficientContinualLearning2021}, which allows more flexibility to the network. 
-Importantly, allowing \emph{parameter-reuse} across tasks by distinguishing between shared and task-specific parameters, allows a more flexbile use of the model capacity. However, the network function is no longer guaranteed to be constant on the past, which may lead to forgetting. \citep{ebrahimiAdversarialContinualLearning2020,hurtadoOptimizingReusableKnowledge2021}.
+In both paradigms, the forward pass typically utilizes a superset of parameters (including those trained on prior tasks) to maximize performance. Conversely, the backward pass restricts updates strictly to the current mask, freezing any parameters shared with previous masks. 
+Allowing \emph{parameter-reuse} across tasks by distinguishing between shared and task-specific parameters, allows a more flexbile use of the model capacity. However, the network function is no longer guaranteed to be constant on the past, which may lead to forgetting. \citep{ebrahimiAdversarialContinualLearning2020,hurtadoOptimizingReusableKnowledge2021}.
 
 \paragraph{Network expansion.}
 A dual approach to dynamic masking is to \emph{expand} the network architecture at each task to allow for more capacity, while simultaneously freezing the backbone.
@@ -520,14 +521,14 @@ Recent work on prompt- and prefix-tuning methods \citep{wangLearningPromptContin
 
 
 \paragraph{Mixture of Experts.}
-\emph{Mixture of Experts} (MoE) architectures learn the router function, while pre-defining the experts.  
+\emph{Mixture of Experts} (MoE) architectures learn the router function.  
 Experts are subnetworks or parameter subsets of specific layers, and when an input is routed to an expert, only the expert is trained while the rest of the model remains frozen. 
 MoE in CL were adopted first by \citet{aljundiExpertGateLifelong2017,collierRoutingNetworksCotraining2020,rameshModelZooGrowing2022}. 
 % Subsequent work \citep{rameshModelZooGrowing2022} leveraged predictive accuracy to dynamically activate old experts for knowledge reuse. 
-Recently, MoE architectures have gained renewed attention in large-scale language models \citep{fedusSwitchTransformersScaling2022,duGLaMEfficientScaling2022,zhangLessBetterEfficient2025}, offering an efficient way to scale capacity without proportional increases in compute. 
-In continual learning, modern MoE approaches \citep{gururanganDEMixLayersDisentangling2021,chenLifelongLanguagePretraining2023} show improved task modularity and forward transfer, but suffer from partial forgetting in shared layers unless complemented by replay or regularization.
+Recently, MoE architectures have gained renewed prominence in large-scale language modeling \citep{fedusSwitchTransformersScaling2022,duGLaMEfficientScaling2022,zhangLessBetterEfficient2025}, offering a mechanism to scale model capacity massively without a proportional increase in inference compute. Modern continual learning MoE approaches \citep{gururanganDEMixLayersDisentangling2021,chenLifelongLanguagePretraining2023} leverage this modularity to improve forward transfer. However, because the router is learned and experts may be shared across samples, these methods suffer from partial forgetting unless complemented by replay or regularization.
 
-Overall, central to the problem of designing a router is the question of how to identify samples for which sharing the parameters is beneficial and where it is not. Even if we knew how an input affects the model dynamics, the problem is combinatorial in the number of inputs. Therefore, there is clearly a tradeoff here between defining efficient (nearly zero-cost and parameter re-use) routing strategies and maintaining robustness to forgetting.
+\vspace{0.5em} 
+Overall, the central design challenge in this category is the \emph{routing}: identifying which samples benefit from shared parameters and which require isolation. Methods relying on explicit task structure assume that there is no benefit in sharing parameters across tasks (limiting positive transfer) and that samples within the same task do not interfere with each other (ignoring intra-task forgetting)—assumptions that rarely hold in practice. Conversely, methods that learn the router from data often fail to identify strictly safe pathways, leading to forgetting when shared components are overwritten. \emph{An effective routing mechanism would require a granular understanding of how each input affects model dynamics and interferes with past knowledge}, which is an open research question. Even with such understanding, optimal routing is combinatorial in the number of inputs. Consequently, there remains an inherent trade-off between efficient routing (maximizing reuse and zero-cost adaptation) and robustness (guaranteeing non-interference).
 
 % \paragraph{Computational cost and performance tradeoffs.}
 % Architecture-based methods achieve robustness to forgetting by explicitly constraining parameter sharing across tasks, effectively defining disjoint trust regions through routing.  
@@ -540,13 +541,14 @@ Overall, central to the problem of designing a router is the question of how to 
 
 \giulia{Insert here a comparative table summarizing the forms of constrained $\operatorname{STEP}$, trust region, and highlight performance and computation tradeoff}
 
-\subsection{Addendum}
+\subsection{Complementary addendum} \label{ssec:complementary}
 
-In passing, we would like to mention some additional trends in the literature worth mentioning.
+To conclude this review of methods, we highlight several trends and discoveries that do not fall strictly into the preceding taxonomy but provide essential context for the current state of the field. These include the role of feature representations, the inductive biases of optimizers, and the expansion of the continual learning objective into other learning paradigms.
 
 \subsubsection{Representation space}
-Both regularization and approximate trust-region methods can be extended from parameter space to feature space. Some methods define a regularizer or trust-region over the feature space, penalizing or constraining changes in the features. For example, \citet{simonLearningGeodesicPath2021} use a distillation-like loss to maintain the geometric structure of the feature space, while \citet{josephEnergybasedLatentAligner2022} use an energy-based model to implicitly align new and old representations.  
-Contrastive methods such as \citet{finiSelfSupervisedModelsAre2022a,chaCo$^2$LContrastiveContinual2021} explicitly preserve representational structure via contrastive losses, while LUCIR \citep{houLearningUnifiedClassifier2019a} regularizes angular deviations in class embeddings.   
+Both regularization and approximate trust-region methods can be extended from parameter space to feature space. Some methods define a regularizer or trust-region over the feature space, penalizing or constraining changes in the features. 
+Rather than penalizing changes in $\param$, these methods define $g(\param)$ or $\mathrm{TR}(\param)$ as a function of the model's activations or embeddings. For example, \citet{simonLearningGeodesicPath2021} use distillation-based losses to preserve the geometric topology of representations, while others employ contrastive objectives \citep{chaCo$^2$LContrastiveContinual2021,finiSelfSupervisedModelsAre2022a} or energy-based alignment \citep{josephEnergybasedLatentAligner2022} to maintain consistency across tasks.
+
 
 % Representation-based algorithms propose yet another take on the continual learning problem (\cref{sec:unifying-framew}) by directly aiming to learn generalizable representations—ideally, those that would emerge from joint training.  
 % To formalize this family of approaches, we decompose the network function into a \emph{feature map} $\phi$, parametrized by $\vartheta$, and a \emph{linear head} $h$:
@@ -571,9 +573,8 @@ Contrastive methods such as \citet{finiSelfSupervisedModelsAre2022a,chaCo$^2$LCo
 All the methods we have reviewed so far build on top of a $\operatorname{BASE}$ optimizer to define the $\operatorname{STEP}$ operator. In theory, these methods are designed to be agnostic to the choice of $\operatorname{BASE}$ (\cref{alg:cl-loss-approx}). However, different optimizers introduce different \emph{inductive biases}, which effectively determines the properties of the minima that the model converges to.  
 \citet{mirzadehUnderstandingRoleTraining2020} observed that higher learning rates, smaller batch sizes, and dropout implicitly mitigate forgetting. 
 % Pre-trained representations exhibit higher stability and generalization, reducing the sensitivity to task-specific updates.  
-\citet{graldiImportanceBeingLazy2025} show that lazy training regimes yield more stable representations than rich training regimes, which tend to be more sensitive to task-specific updates and thus more prone to forgetting. Therefore, they argue, increasing the model size leads to a stabilizing effect only under a lazy training regime, reconciling previously contradictory claims in the literature \citep{ramaseshEffectScaleCatastrophic2021}. 
-Finally, it has been observed that 
-self-supervised learning and pre-training tends to produce more stable representations across tasks and improve downstream continual learning performance \citep{madaanRepresentationalContinuityUnsupervised2022,purushwalkamChallengesContinuousSelfSupervised2022,davariProbingRepresentationForgetting2022,huHowWellDoes2022,mehtaEmpiricalInvestigationRole2023}.  
+\citet{graldiImportanceBeingLazy2025} demonstrate that models operating in a lazy regime (where parameter changes are small relative to initialization) produce more stable representations. This perspective helps reconcile contradictory findings regarding model scale: larger models often forget less not because of capacity alone, but because their scale pushes the optimization into a more stable, lazy regime.
+Furthermore, the starting point of the weights is decisive; starting from self-supervised or pre-trained representations significantly improves stability, suggesting that these features are naturally more robust to task-specific interference \citep{madaanRepresentationalContinuityUnsupervised2022,mehtaEmpiricalInvestigationRole2023}.
 
 \subsubsection{Deep and superficial forgetting}
 With a mechanism to extract task-relevant information encoded in the intermediate representations of a network, we can measure forgetting at any depth, not just at the head. In this way, \citet{ramaseshAnatomyCatastrophicForgetting2020} and later \citet{hessKnowledgeAccumulationContinually2023} showed that earlier layers are more stable than later layers. The intermediate-layers forgetting is called \emph{feature forgetting} or \emph{deep forgetting}, and it's typically measured at the last layer before the network head. Determining the optimal decoder requires full data access and is therefore diagnostic rather than practical. 
@@ -588,30 +589,30 @@ Motivated by the consistently lower feature forgetting, several studies have pro
 \giulia{Here we could do a nice diagram of all constrained CL  algorithms based on the trust regions definitions and computational cost.}
 
 
-\section{Continual learning used in applications}
+\section{Continual learning in applications}
 
-Here I would like to mention the work on scaling up continual learning for foundation models (Irina Rish work). Most of the focus will probably be on language models. 
+
+\giulia{Here I would like to mention the work on scaling up continual learning for foundation models (Irina Rish work). Most of the focus will probably be on language models. }
 %https://arxiv.org/pdf/2509.13310 
 
-Perhaps also mention how continual learning is used currently in applications and which methods are preferred. RL should be mentioned.
+\section{Connection to other fields}
 
-
-I would also like to mention subfields/subcommunities of continual learning: Loss of Plasticity, C-RL, C-OL
+\giulia{Here I would like to discuss briefly the differences and similarities to other fields. In particular mention RL, OL, and in doing so also (1) loss of plasticity, (2) regret and ALE (Kumar)}
 
 
 
 % \section{Empirical Study}
 % Not sure if needed? The idea is to empirically verify the tradeoff of quality of performance and computational cost for each algorithm. 
 
-\section{Related Work}
+\section{Related work: comparative taxonomies of continual learning}
 
-There are several categorisation of CL algorithms . Here we mention all the classic categorization, e.g. \citet{farquharUnifyingBayesianView2019}
-
-Discuss how our unifying perspective differs and complements existing taxonomies.
+\giulia{Discuss the several existing categorisation of CL algorithms \citep{farquharUnifyingBayesianView2019}. 
+Discuss how our unifying perspective differs and complements existing taxonomies.}
 
 \section{Discussion \& Conclusions}
 
-Discuss the benefits of this perspective. Discuss future work and open questions. 
+\giulia{Discuss the benefits of this perspective. Discuss future work and open questions.}
+ 
 
 % First, all continual learning algorithms—regardless of their category—can be interpreted as relying on some form of approximation of the average cumulative loss on data, whether defined in parameter space, input space, or feature space.  
 % The quality of this approximation largely determines the algorithm’s success: higher-fidelity approximations yield better preservation of prior knowledge, but typically come at the cost of increased computation or reduced flexibility in adapting to new tasks.  
