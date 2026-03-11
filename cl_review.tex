@@ -66,6 +66,7 @@
 \setlength{\marginparwidth}{2cm}
 \usepackage[colorinlistoftodos,prependcaption,textsize=small,color=blue!20]{todonotes}
 \newcommand{\giulia}[1]{\todo[inline,color=brown!20]{Giulia: #1}}
+\newcommand{\ap}[1]{\todo[inline,color=red!20]{AP: #1}}
 \listfiles
 
 
@@ -124,15 +125,24 @@
 
 \todo{Maybe it would be nice to cite some old science fiction text or movie, or maybe some paper of the founding fathers of AI.} From the outset, the archetypal vision of artificial intelligence has been that of a system capable of learning continuously from experience and adapting dynamically to novel circumstances. Yet, despite adaptability being a foundational goal of machine learning, its practical realization remains elusive. This limitation is largely inherent to the classical learning paradigm, which enforces a rigid bifurcation between training and inference. Under this model, knowledge acquisition is confined to a monolithic training phase, after which the system is deployed—fully crystallized—to execute its task.
 
+\ap{What’s your take on the frequent updates from frontier labs? With all the new GPT and Claude releases likely sharing most of the same training, would you consider them continual updates? If so, to what degree? Just curious.}
+
+
 While this separation facilitates theoretical guarantees for deployed models, it inherently stifles adaptability. Ideally suited for early machine learning applications involving static phenomena, this approach is ill-equipped for dynamic, open-ended environments where data is both abundant and non-stationary. The growing need for adaptability has spurred several influential research trends over the years, including fine-tuning, meta-learning, and, more recently, post-training. Even the problems of out-of-distribution generalization and robustness to distribution shifts can be viewed as facets of the same overarching challenge: learning systems that can function in the face of change. The current paradigm of large foundation models, trained on broad datasets and subsequently adapted to new tasks through few-shot or lightweight fine-tuning, can be interpreted as an evolution of this need for adaptability \citep{brownLanguageModelsAre2020,radfordLearningTransferableVisual2021}.
 
+\ap{Really like the focus on adaptability! I think this is the thing people should focus on, preventing forgetting is a bonus side effect really. The question usually is what loss function to minimize continually in some sense?}
+
 Continual learning departs more radically from the classical setup by positing that learning is a continuous process. In this setting, a system learns online from new data as it becomes available. This paradigm shift compels us to revisit fundamental questions, particularly regarding performance evaluation. In traditional machine learning, evaluation relies on generalization—the model's ability to handle unseen data from the same distribution. However, in a continual learning setting characterized by shifting distributions, this metric becomes ambiguous: to what target distribution should the model generalize? A prevailing perspective holds that a continual learner must sustain proficiency across all encountered experiences, thereby mitigating \emph{catastrophic forgetting}. Formally, the model parameters at time t are expected to minimize the \emph{average cumulative loss} over all samples observed up to that point. This formulation, dominant in current literature and benchmarks \citep{delangeContinualLearningSurvey2022,buzzegaRethinkingExperienceReplay2020,vandevenThreeTypesIncremental2022}, prioritizes long-term retention as the primary desideratum.\todo{Add references on different evaluation metrics or alternative views.}
+
+\ap{What do you think about tracking compositional generalization as the key metric? I’ve come to realize that traditional generalization (seen to unseen samples) isn't super helpful for deep models anymore (esp. with LLMs). The core metric to really care about is the ability to compose skills from previous tasks to solve new ones. I haven't seen a good theoretical formulation for this yet, though -- let me know if I’m missing out on any good ones.}
 
 Another core desideratum is speed: in order to be functional in an evolving world, a system must be able to adapt quickly to any changes. This reveals a central tension that pervades continual learning research—the trade-off between performance and computational cost. More computation enables better retention, but online adaptation may require short processing time in some situations/environments.  
 Traditionally, this constraint is modeled as a limit on the amount of past data that can be stored or revisited, reflecting practical considerations such as privacy or storage costs. However, a more general and arguably more realistic formulation nowadays considers computation itself as the limiting factor—even if all past data were available, it may be computationally infeasible to process it fully \citep{kumarContinualLearningComputationally2023}. In this work, we adopt this broader view and characterize continual learning algorithms in terms of how their computational cost scales with the number of observations $t$. Minimizing the average cumulative loss provides a conceptual upper bound on performance, with a complexity of $O(t)$ at each time step.\todo{Reference?} 
 
 
-The central idea of this review is that \emph{most existing continual learning algorithms can be understood as minimizing the average cumulative loss within a limited computational budget}. As we will see, two main strategies have established themselves: either to optimize a cheaper approximation of the average cumulative loss or to define trust regions for adaptation, where the loss on the past is expected to be bounded or constant. This interpretation, while related to prior theoretical work, provides a unified lens through which different families of algorithms can be analyzed and compared.\todo{Mention related reviews - reference related work section}  
+The central idea of this review is that \emph{most existing continual learning algorithms can be understood as minimizing the average cumulative loss within a limited computational budget}. 
+\giulia{I should make a note here for the reader: that this paper described most of the literature until now, but we do so also to highlight the paths not followed, and the hidden assumptions and setups that could be changed.}
+As we will see, two main strategies have established themselves: either to optimize a cheaper approximation of the average cumulative loss or to define trust regions for adaptation, where the loss on the past is expected to be bounded or constant. This interpretation, while related to prior theoretical work, provides a unified lens through which different families of algorithms can be analyzed and compared.\todo{Mention related reviews - reference related work section}  
 % Framing continual learning as a problem of \emph{loss approximation} exposes the implicit assumptions underlying existing methods and clarifies the trade-offs they face. It also highlights equivalences between seemingly distinct approaches, and provides a foundation for studying continual learning from an optimization-theoretic perspective. As argued by \citet{lanzillottaLocalVsGlobal2024}, such an analysis reveals the structure of the approximations themselves and the conditions under which they succeed or fail.
 
 \giulia{TBD. The introduction should be finalized only after the contributions and results are fully defined. This is a tentative draft.}
@@ -190,7 +200,7 @@ Given the instantaneous loss $\ell(\param, x_t)$, various formulations of \emph{
 These define how performance is aggregated over time and are central to the conceptual foundations of continual learning.  
 The choice of metric is not merely a matter of evaluation—it implicitly determines which learning behaviors are desirable, and therefore shapes algorithmic design.  
 Indeed, a key message of this review is that an algorithm cannot be understood independently of the metric it optimizes.  
-\todo{Add citation}
+\todo{Add citations to other metrics and make note that most of existing CL research has focused on this objective}
 A common choice—adopted in the majority of works—is the \emph{average cumulative loss} (also known as \emph{multi-task loss} in task-based settings):
 \begin{equation}
 \label{eq:multi-task-objective}
@@ -210,7 +220,9 @@ If $\param_t$ denotes the model parameters at time $t$, forgetting on a sample $
     &= \ell(\param_t, x_i) - \min_{k \in [1, t-1]} \ell(\param_k, x_i).
 \end{align}
 Under this definition, \emph{positive forgetting} signifies a drop in performance relative to the best previous result, while \emph{negative forgetting} indicates improvement or transfer. While alternative formulations exist depending on the specific task and metric (e.g., accuracy versus reward), they share this conceptual lineage. In general, algorithms that successfully minimize the average cumulative loss in~\cref{eq:multi-task-objective} naturally tend to exhibit high average performance and low forgetting.
-
+\ap{Really like this point -- tracking loss seems like the basically what we want (in my experience). One question, though: should we do it cumulatively? I guess that’s the standard, but maybe it’s worth considering if it’s actually the best approach. Consider this framing instead: The best local model at time $t$ is the one with lowest loss at $t$. The best global model is if the best local model is the same over all timesteps.
+"Best average performance" is a useful approximation for what is likely the next best model. Maybe better to constrain it within a specific time window instead, similar to dynamic regret?
+}
 
 \section{A unifying formulation of continual learning}
 \label{sec:unifying-framew}
@@ -282,6 +294,7 @@ Initialize $\param_0^\star = \param_0$\;
 \todo{Include a short table later summarizing types of STEP for different algorithms...}
 
 Broadly, \emph{each algorithm consists of two nested loops}: the outer loop governs interactions with the world (observations), while the inner loop governs the consequent model update process. The duration of the model update depends on the specific algorithm and corresponds to the number of optimization steps performed. In task-based continual learning, each task is typically processed via multiple optimization steps; in pure online continual learning, only a single step may be permitted. Furthermore, while we assume for simplicity that the model is updated after \emph{each} interaction, the formulation generalizes naturally to deferred updates or lower update frequencies.
+\ap{Does the formulation above constrain to have a single gradient step for each online task? If yes, why? (As long as it's an update step with budget B) and then the next sample is revealed.}
 
 In order to properly account for the total number of computations, we explicitly distinguish between two sources of cost: \emph{per-iteration} operations and \emph{per-interaction} operations. \textbf{Per-iteration operations:} These are computations performed within the inner optimization loop, repeated multiple times per interaction. \textbf{Per-interaction operations:} These are computations performed within the outer loop, executed once per interaction. In continual learning, these primarily involve the updates required to maintain the approximation $g_t$ or the trust region $\mathrm{TR}_{t}(\param_t^\star)$ (e.g., updating the replay buffer, computing the Fisher matrix, or storing prototypes).
 
@@ -292,6 +305,7 @@ More generally, the lowest cost algorithm is the one which achieves an optimal t
 \section{Literature review}
 \label{sec:review}
 
+\ap{I guess my main comment here seems to be that LLMs behave very differently but the landscape looks similar: LoRA style methods to constrain parameters, model merging as the weird thing which works and replay with distillation (generation token or the more cooler online distillation approaches). Might benefit from including works from there rather than old works? My guess is that the community really wants to move on from split-style datasets.}
 % \todo{Note for self here}
 % PLAN:§
 % Nice possible sentence: 
@@ -599,7 +613,7 @@ Motivated by the consistently lower feature forgetting, several studies have pro
 
 \giulia{Here I would like to discuss briefly the differences and similarities to other fields. In particular mention RL, OL, and in doing so also (1) loss of plasticity, (2) regret and ALE (Kumar)}
 
-
+\ap{I have never seen loss of plasticity happen anywhere in my experiments. I know the papers exist, but like in your experience does it happen frequently?}
 
 % \section{Empirical Study}
 % Not sure if needed? The idea is to empirically verify the tradeoff of quality of performance and computational cost for each algorithm. 
